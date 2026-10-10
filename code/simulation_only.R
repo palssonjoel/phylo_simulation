@@ -649,15 +649,17 @@ run_simulation <- function(max_infections,
     print("Simulation saved!")
     
     # Get and save transmission tree
-    start_time <- Sys.time()
-    print("Getting transmission tree...")
-    tree <- getTransmissionTree(trans_simulation)
-    write.beast(tree, file.path(simulation_dir, "transmission_tree.nexus"))
+    #start_time <- Sys.time()
+    #print("Getting transmission tree...")
+    #tree <- getTransmissionTree(trans_simulation)
+    #write.beast(tree, file.path(simulation_dir, "transmission_tree.nexus"))
     #write.beast.newick(tree, file.path(out_dir, "transmission_tree.nwk"))
-    end_time <-  Sys.time()
-    print("Transmission tree done! Saved as .nexus file")
-    duration <- difftime(end_time, start_time, units = "mins")
-    print(paste0("Time take: ", duration))
+    #end_time <-  Sys.time()
+    #print("Transmission tree done! Saved as .nexus file")
+    #duration <- difftime(end_time, start_time, units = "mins")
+    #print(paste0("Time take: ", duration))
+    
+    print("Skipping transmission tree...")
     
     log_print(
       paste0(
