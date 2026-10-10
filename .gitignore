@@ -1,6 +1,7 @@
 # Folders
 data/
-output/simulation*/*
+output/simulation
+output/simulation_5y_dens
 
 
 # Files
