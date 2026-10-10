@@ -158,6 +158,9 @@ Questions right now:
  1. Is the approach of reducing the transmission tree to say 100,000 hosts a reasonable one?
  2. When do I sample from the tree? Before or after simulating sequences?
  
+## 09-10-2026
+I will run HKY sequence evolution later with gamma and invariant sizes. To get an estimate of these variables and rates,
+I downloaded 100 HA (only) sequences with  A/swine/Arnsberg/6554/1979 HA as the BLAST reference. Using IQTree, I estimated the rates. This means that I use the rates estimated only from HA to the entire genome. HA evolves fast, which means that it probably over-estimates the entire genome rates, but this is probably just good for my purposes.
 
 
 

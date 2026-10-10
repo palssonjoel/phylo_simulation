@@ -30,7 +30,7 @@ library(dplyr)
 library(nosoi)
 
 
-simulation_dirs <- list.dirs("output/simulation_test_density_REMOVE/")
+simulation_dirs <- list.dirs("output/simulation_5y_dens/")
 
 # Remove first and last elements
 simulation_dirs <- simulation_dirs[-1]  # Root folder
@@ -40,7 +40,7 @@ simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
 # TESTING
 path <- simulation_dirs[1]
 
-sim <- readRDS(paste0(path, "/nosoi_sim.rds"))
+sim <- readRDS(paste0(path, "/reduced_nosoi_sim.rds"))
 
 host_table <- getTableHosts(sim)
 state_table <- getTableState(sim)
