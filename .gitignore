@@ -1,6 +1,6 @@
 # Folders
 data/
-output/simulation/*
+output/simulation*/*
 
 
 # Files
