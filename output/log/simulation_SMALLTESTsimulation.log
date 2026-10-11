@@ -1,0 +1,144 @@
+=========================================================================
+Log Path:
+C:/Users/B508680/Documents/phylo_simulation/phylo_simulation/output/log/simulation_SMALLTESTsimulation.log
+Program Path:
+C:/Users/B508680/Documents/phylo_simulation/phylo_simulation/code/simulation_only.R
+Working Directory:
+C:/Users/B508680/Documents/phylo_simulation/phylo_simulation/output
+User Name: B508680
+R Version: 4.4.0 (2024-04-24 ucrt)
+Machine: C2201598 x86-64
+Operating System: Windows 10 x64 build 26200
+Base Packages: stats4 stats graphics grDevices utils datasets methods base
+Other Packages: Biostrings_2.74.1 GenomeInfoDb_1.42.3 XVector_0.46.0
+IRanges_2.40.1 S4Vectors_0.44.0 BiocGenerics_0.52.0 logr_1.3.9 common_1.1.5
+phangorn_2.12.1 ape_5.8-1 seqinr_4.2-36 treeio_1.30.0 ggplot2_4.0.3
+ggtree_3.14.0 dplyr_1.2.1 nosoi_1.1.2 data.table_1.18.4
+Log Start Time: 2026-10-11 09:40:48.700042
+=========================================================================
+
+Attempt 1 | Successful simulations: 0/1 | Seed = 722851645
+
+Starting transmission simulation Timepoint: 09:40:49 Max infected: 1e+06 Time
+limit: 1000
+
+Transmission simulation complete. Time elapsed: 0 mins
+
+Attempt 1 rejected: epidemic ended at day 2 (< 90% of 1000 days = 800 days).
+
+Attempt 2 | Successful simulations: 0/1 | Seed = 273263348
+
+Starting transmission simulation Timepoint: 09:40:49 Max infected: 1e+06 Time
+limit: 1000
+
+Transmission simulation complete. Time elapsed: 0.01 mins
+
+Attempt 2 rejected: epidemic ended at day 42 (< 90% of 1000 days = 800 days).
+
+Attempt 3 | Successful simulations: 0/1 | Seed = 932284410
+
+Starting transmission simulation Timepoint: 09:40:49 Max infected: 1e+06 Time
+limit: 1000
+
+Transmission simulation complete. Time elapsed: 0 mins
+
+Attempt 3 rejected: epidemic ended at day 17 (< 90% of 1000 days = 800 days).
+
+Attempt 4 | Successful simulations: 0/1 | Seed = 219412352
+
+Starting transmission simulation Timepoint: 09:40:50 Max infected: 1e+06 Time
+limit: 1000
+
+RStudio not running 
+RStudio not running
+Traceback: 
+Traceback:
+ [1] "15: (function (prestime, inf.time, ...) "                                                   
+ [2] "    {"                                                                                      
+ [3] "        t = prestime - inf.time"                                                            
+ [4] "        x <- list(...)"                                                                     
+ [5] "        do.call(pFunc, c(list(t = t), x))"                                                  
+ [6] "    })(prestime = 220L, inf.time = 219L, t_incubation = 2.46557602474415)"                  
+ [7] "14: do.call(pFunc_eval, c(list(prestime = prestime), parameters))"                          
+ [8] "13: pasedFunction$vect(prestime = pres.time, .SD)"                                          
+ [9] "12: `[.data.table`(res$table.hosts, active.hosts, pasedFunction$vect(prestime = pres.time, "
+[10] "        .SD), by = \"hosts.ID\", .SDcols = pasedFunction$vectArgs)"                         
+[11] "11: res$table.hosts[active.hosts, pasedFunction$vect(prestime = pres.time, "                
+[12] "        .SD), by = \"hosts.ID\", .SDcols = pasedFunction$vectArgs]"                         
+[13] "10: applyFunctionToHosts(res, pres.time, pasedFunction, active.hosts)"                      
+[14] "9: getExitingMoving(res$host.info.A, pres.time, pExitParsed)"                               
+[15] "8: singleDiscrete(...)"                                                                     
+[16] "7: nosoiSim(type = \"single\", popStructure = \"discrete\", length.sim = sim_length, "      
+[17] "       max.infected = max_infections, init.individuals = 1, init.structure = \"Denmark\", " 
+[18] "       structure.matrix = transition_matrix, pExit = p_exit_func, "                         
+[19] "       param.pExit = list(t_incubation = t_incub_func), timeDep.pExit = FALSE, "            
+[20] "       diff.pExit = FALSE, pMove = p_move_func, param.pMove = NA, "                         
+[21] "       timeDep.pMove = FALSE, diff.pMove = FALSE, nContact = n_contact_func, "              
+[22] "       param.nContact = NA, timeDep.nContact = FALSE, diff.nContact = FALSE, "              
+[23] "       pTrans = p_trans_density2, param.pTrans = list(p_max = p_max_func, "                 
+[24] "           t_incubation = t_incub_func), timeDep.pTrans = TRUE, "                           
+[25] "       diff.pTrans = TRUE, hostCount.pTrans = TRUE, prefix.host = \"H\", "                  
+[26] "       print.progress = TRUE, print.step = 10)"                                             
+[27] "6: run_nosoi(transition_matrix, max_infections = max_infections, "                          
+[28] "       sim_length = sim_length, out_dir = simulation_dir)"                                  
+[29] "5: doTryCatch(return(expr), name, parentenv, handler)"                                      
+[30] "4: tryCatchOne(expr, names, parentenv, handlers[[1L]])"                                     
+[31] "3: tryCatchList(expr, classes, parentenv, handlers)"                                        
+[32] "2: tryCatch({"                                                                              
+[33] "       run_nosoi(transition_matrix, max_infections = max_infections, "                      
+[34] "           sim_length = sim_length, out_dir = simulation_dir)"                              
+[35] "   }, error = function(e) {"                                                                
+[36] "       msg <- paste0(\"Attempt \", attempts, \" failed with error: \", "                    
+[37] "           conditionMessage(e))"                                                            
+[38] "       log_print(msg)"                                                                      
+[39] "       return(NULL)"                                                                        
+[40] "   })"                                                                                      
+[41] "1: run_simulation(max_infections = max_infections, sim_length = sim_length, "               
+[42] "       run_no = run_no, out_dir = out_dir)"                                                 
+15: (function (prestime, inf.time, ...) 
+    {
+        t = prestime - inf.time
+        x <- list(...)
+        do.call(pFunc, c(list(t = t), x))
+    })(prestime = 220L, inf.time = 219L, t_incubation = 2.46557602474415)
+14: do.call(pFunc_eval, c(list(prestime = prestime), parameters))
+13: pasedFunction$vect(prestime = pres.time, .SD)
+12: `[.data.table`(res$table.hosts, active.hosts, pasedFunction$vect(prestime = pres.time, 
+        .SD), by = "hosts.ID", .SDcols = pasedFunction$vectArgs)
+11: res$table.hosts[active.hosts, pasedFunction$vect(prestime = pres.time, 
+        .SD), by = "hosts.ID", .SDcols = pasedFunction$vectArgs]
+10: applyFunctionToHosts(res, pres.time, pasedFunction, active.hosts)
+9: getExitingMoving(res$host.info.A, pres.time, pExitParsed)
+8: singleDiscrete(...)
+7: nosoiSim(type = "single", popStructure = "discrete", length.sim = sim_length, 
+       max.infected = max_infections, init.individuals = 1, init.structure = "Denmark", 
+       structure.matrix = transition_matrix, pExit = p_exit_func, 
+       param.pExit = list(t_incubation = t_incub_func), timeDep.pExit = FALSE, 
+       diff.pExit = FALSE, pMove = p_move_func, param.pMove = NA, 
+       timeDep.pMove = FALSE, diff.pMove = FALSE, nContact = n_contact_func, 
+       param.nContact = NA, timeDep.nContact = FALSE, diff.nContact = FALSE, 
+       pTrans = p_trans_density2, param.pTrans = list(p_max = p_max_func, 
+           t_incubation = t_incub_func), timeDep.pTrans = TRUE, 
+       diff.pTrans = TRUE, hostCount.pTrans = TRUE, prefix.host = "H", 
+       print.progress = TRUE, print.step = 10)
+6: run_nosoi(transition_matrix, max_infections = max_infections, 
+       sim_length = sim_length, out_dir = simulation_dir)
+5: doTryCatch(return(expr), name, parentenv, handler)
+4: tryCatchOne(expr, names, parentenv, handlers[[1L]])
+3: tryCatchList(expr, classes, parentenv, handlers)
+2: tryCatch({
+       run_nosoi(transition_matrix, max_infections = max_infections, 
+           sim_length = sim_length, out_dir = simulation_dir)
+   }, error = function(e) {
+       msg <- paste0("Attempt ", attempts, " failed with error: ", 
+           conditionMessage(e))
+       log_print(msg)
+       return(NULL)
+   })
+1: run_simulation(max_infections = max_infections, sim_length = sim_length, 
+       run_no = run_no, out_dir = out_dir)
+
+=========================================================================
+Log End Time: 2026-10-11 09:41:19.899739
+Log Elapsed Time: 0 00:00:31
+=========================================================================
