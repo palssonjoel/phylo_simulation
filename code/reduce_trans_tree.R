@@ -1,3 +1,28 @@
+# ==============================================================================
+# reduce_trans_tree.R
+# ==============================================================================
+#
+# PURPOSE
+# Full simulation is far too large to create a transmission tree in a reasosnable
+# amount of time. This script loads a nosoi sim output (rds) and creates a 
+# transmission tree which is reduced in size.
+#
+# APPROACH
+# From the simulation, do a random extraction of rows as defined by n in slice_sample.
+# Then, append every ancestral host to this list. With this, recreate a nosoi sim
+# object with only the selected hosts and create the transmission tree. 
+# There is randomness in the script, but a simulation with 100e6 hosts can be reduced
+# to roughly 6e5 without affecting the state representation. However, this method
+# favors transmission chains "in the middle" of the simulation, so the no. of active
+# hosts in each country goes from a logistic curve to a bell curve.
+# 
+#
+# OUTPUTS
+# reduced_tree.nwk
+#
+# ============================================================================== 
+
+
 library(nosoi)
 library(dplyr)
 library(ggplot2)

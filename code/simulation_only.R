@@ -11,7 +11,8 @@
 #
 # OUTPUTS
 # -------
-#
+# nosoi_sim.rds 
+# 
 # ============================================================================== 
 
 library(nosoi)
@@ -26,12 +27,6 @@ library(Biostrings)
 #library(gridExtra)
 
 run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_dir, sim_length) {
-
-  # Normalize to avoid floating point issue (twice on purpose)
-  transition_matrix <- transition_matrix / rowSums(transition_matrix)
-  transition_matrix <- transition_matrix / rowSums(transition_matrix)
-  
-  rowSums(transition_matrix) - 1
   
   # Deme pig population stats for density dependence 
   pop_stats <- read.csv("../output/trade_movement_rates_eu.csv") |> 
@@ -518,9 +513,25 @@ run_simulation <- function(max_infections,
   log_open(file_name = paste0(out_dir, "simulation"))
   
   transition_matrix <- as.matrix(
-    read.csv("../output/trade_matrix_daily_probabilities_eu.csv",
+    read.csv("../output/trade_matrix_top10.csv",
              row.names = 1,
              check.names = FALSE))
+  
+  
+  # Normalize transition matrix
+  transition_matrix <- transition_matrix / rowSums(transition_matrix)
+  
+  # Correct floating-point residuals
+  for (i in seq_len(nrow(transition_matrix))) {
+    j <- which.max(transition_matrix[i, ])
+    transition_matrix[i, j] <-
+      transition_matrix[i, j] + (1 - sum(transition_matrix[i, ]))
+  }
+  
+  # Verify
+  print(rowSums(transition_matrix))
+  print(all(rowSums(transition_matrix) == 1))
+  
   
   successful_runs <- 0
   attempts <- 0
@@ -545,16 +556,23 @@ run_simulation <- function(max_infections,
       )
     )
     
-    simulation_dir <- paste0(
-      out_dir, "/",
-      successful_runs + 1
-    )
+    # Below was used in old version when running all simulations linearly,
+    # but is unnecessary when using slurm array jobs instead, which already
+    # creates folders with this naming structure. Instead, set simulation_dir
+    # to be out_dir
     
-    dir.create(
-      simulation_dir,
-      recursive = TRUE,
-      showWarnings = FALSE
-    )
+    #simulation_dir <- paste0(
+    #  out_dir, "/",
+    #  successful_runs + 1
+    #)
+    
+    #dir.create(
+    #  simulation_dir,
+    #  recursive = TRUE,
+    #  showWarnings = FALSE
+    #)
+    
+    simulation_dir <- out_dir
     
     # --------------------------------------------------
     # Run epidemic simulation

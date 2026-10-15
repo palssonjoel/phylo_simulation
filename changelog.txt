@@ -59,6 +59,28 @@ Author: Joel Pålsson
   - Made p_trans scaled in a deme specific manner based on mismatch betwween
     herd population and proportion of animals expected to be assoiciated with a
     country based on transition matrix.
+    
  ## 04-10-2026:
   - Simulations are now only unacceptable if it runs out of time, and the number of hosts are less than the max. 
   
+## 10-10-2026:
+  - A smaller transition matrix with top 10 largest states (population) exists and is compatible with simulation.
+  
+## 15-10-2026:
+  - Simulation no longer creates separate, numbered directories in the out_dir. This is done by slurm array jobs
+    instead.
+  
+  
+################################################################################
+
+# Script: reduce_trans_tree.R
+## 05-10-2026:
+  - Script created: Generates a reduced transmission tree from a nosoi simulation output
+  
+################################################################################
+
+# Script: update_fasta_headers.R
+## 15-10-2026:
+  - Script created: Updates fasta headers to contain spatial and temporal information
+  
+   

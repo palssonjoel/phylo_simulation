@@ -162,6 +162,37 @@ Questions right now:
 I will run HKY sequence evolution later with gamma and invariant sizes. To get an estimate of these variables and rates,
 I downloaded 100 HA (only) sequences with  A/swine/Arnsberg/6554/1979 HA as the BLAST reference. Using IQTree, I estimated the rates. This means that I use the rates estimated only from HA to the entire genome. HA evolves fast, which means that it probably over-estimates the entire genome rates, but this is probably just good for my purposes.
 
+## 15-10-2026:
+Giving up on the week distinction now, not sure why I used it. 
+
+I've lowered the threshold at which density dependence starts kicking in to 0.001 instead of 0.01. While 1% is rooted in a paper, the simulation simply became too big to run. 
+The current scale is top 10 largest countries (by pig population), for 5 years (also running 10 years). It's not done, but these can probably be run in <24 hours, which is much
+better. 
+
+I've also created a script to update fasta headers from the IQtree output to include spatial and temporal information too. Spatial is the current.in, and time is based on the
+out.time, which is in keeping with how nosoi's internal getTransmisisonTree() function works. This means that hosts which have not exited the simulation (in one run: 3.7%) will
+have an out.time = NA. To deal with this, their out.time is set to the end time of the simulation. 
+
+Finally, I've also created a script to estimate sampling bias. Using different databases with different filtering (e.g. HA or WGS, NCBI or GISAID), but I decided to use only NCBI
+because it is large (GISAID gave only a handfull), and I think choosing a reference is best instead of e.g. averaging.I've downloaded a set of roughly 1,300 sequences from NCBI filtered as such:
+ - HA only
+ - H1N1 only
+ - Europe only
+ - Sampled in swine
+ - 2000-01-01 to 2026-10-01
+ 
+This could be subject to change. I use HA because it is most commonly sequenced in a surveillance context. The timeframe may be what I alter, since a decent idea may be to make
+it match the timeframe of my simulation, but this isn't decided yet. 
+
+For a visualization, I filter to the relevant countries and divide each country's proportion of sequences by the proportion of population, and show the log. This means that
+under-sampled countries are negative, and oversamples are positive. In terms of applying it, the proportion of sequences will determine how many sequences each country gets,
+probably binned by some sort of temporal fashion. 
+
+
+
+
+
+
 
 
 
