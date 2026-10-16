@@ -28,6 +28,7 @@
 library(ggplot2)
 library(dplyr)
 library(nosoi)
+library(data.table)
 
 
 #simulation_dirs <- list.dirs("output/sim_5y_10states/")
@@ -100,7 +101,88 @@ library(nosoi)
 #introductions
 
 #########################################################
-# Load all dynamics tables into one dataframe
+
+library(data.table)
+library(nosoi)
+
+summarise_sim <- function(sim, sim_id, all_states = NULL,
+                          establish_threshold = 10, compute_R0 = TRUE) {
+  # One row per state for a single simulation.
+  #   peak_active / peak_time : max active hosts and when it occurred
+  #   last_active_time        : last timestep with >0 active hosts
+  #   total_infected          : hosts infected in the state over the whole run
+  #   first_intro_time        : inf.time of the first host infected in the state
+  #   seeded_from             : state where that first host's infector was infected
+  #   established             : peak_active >= establish_threshold
+  #   R0_mean                 : simulation-level, repeated on every row
+  
+  hosts <- as.data.table(getTableHosts(sim))
+  dyn   <- as.data.table(getDynamic(sim))
+  
+  # Make sure states that were never reached still get a row
+  if (is.null(all_states)) all_states <- sort(unique(c(dyn$state, hosts$inf.in)))
+  out <- data.table(sim_id = sim_id, state = all_states)
+  
+  # Peak and activity window
+  peaks <- dyn[, .(peak_active = max(Count),
+                   peak_time   = t[which.max(Count)]), by = state]
+  last_active <- dyn[Count > 0, .(last_active_time = max(t)), by = state]
+  
+  # Final size per state
+  size <- hosts[, .(total_infected = .N), by = .(state = inf.in)]
+  
+  # First introduction and its source
+  setorder(hosts, inf.time)
+  first <- hosts[, .SD[1], by = .(state = inf.in)]
+  first[, seeded_from := hosts$inf.in[match(inf.by, hosts$hosts.ID)]]
+  first <- first[, .(state, first_intro_time = inf.time, seeded_from)]
+  
+  for (tbl in list(peaks, last_active, size, first)) {
+    out <- merge(out, tbl, by = "state", all.x = TRUE, sort = FALSE)
+  }
+  
+  out[is.na(peak_active),    peak_active    := 0]
+  out[is.na(total_infected), total_infected := 0L]
+  out[, established := peak_active >= establish_threshold]
+  out[, duration := last_active_time - first_intro_time]
+  
+  # Simulation-level R0 (same value on every row)
+  out[, R0_mean := NA_real_]
+  if (compute_R0) {
+    r0 <- tryCatch(getR0(sim)$R0, error = function(e) NA_real_)
+    out[, R0_mean := r0]
+  }
+  
+  setcolorder(out, c("sim_id", "state"))
+  out[]
+}
+
+build_summary_table <- function(simulation_dirs, out_file = NULL, ...) {
+  results <- vector("list", length(simulation_dirs))
+  
+  for (i in seq_along(simulation_dirs)) {
+    dir      <- simulation_dirs[i]
+    sim_file <- file.path(dir, "nosoi_sim.rds")
+    
+    if (!file.exists(sim_file)) {
+      message("Simulation missing in ", sim_file)
+      next
+    }
+    
+    message("Summarising: ", dir)
+    sim <- readRDS(sim_file)
+    results[[i]] <- summarise_sim(sim, sim_id = basename(dir), ...)
+    rm(sim); gc()
+  }
+  
+  summary_table <- rbindlist(results)
+  
+  if (!is.null(out_file)) {
+    fwrite(summary_table, out_file)
+    message("Saved: ", out_file)
+  }
+  summary_table
+}
 
 extract_data <- function(simulation_dirs) {
   # Extract nosoi simulation data into one large list. Uncomment sections to
@@ -162,8 +244,8 @@ create_dyn_plot <- function(all_data, out_dir) {
   # Calculate average
   dynamics_avg <- all_data$dynamics_all |> 
     group_by(t, state) |> 
-    summarise(Count = mean(Count, na.rm = TRUE),
-              sd = sd(Count, na.rm = TRUE),
+    summarise(sd = sd(Count, na.rm = TRUE),
+              Count = mean(Count, na.rm = TRUE),
               .groups = "drop")
   
   # Create plot
@@ -178,7 +260,6 @@ create_dyn_plot <- function(all_data, out_dir) {
               aes(t, Count), 
               color = "firebrick", linewidth = 1) +
     facet_wrap(~state) +
-    ylim(0, 100) +
     theme_minimal()
   
   # Save
@@ -194,8 +275,8 @@ create_cumu_plot <- function(all_data, out_dir) {
   # Calculate average
   cumu_avg <- all_data$cumu_all |> 
     group_by(t) |> 
-    summarise(Count = mean(Count, na.rm = TRUE),
-              sd = sd(Count, na.rm = TRUE),
+    summarise(sd = sd(Count, na.rm = TRUE),
+              Count = mean(Count, na.rm = TRUE),
               .groups = "drop")
   
   # Create plot
@@ -235,8 +316,17 @@ simulation_dirs <- list.dirs(sim_dir)
 simulation_dirs <- simulation_dirs[-1]  # Root folder
 simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
 
+sim_dir <- "output/simulation/"
+
 # Run functions
+summary_table <- build_summary_table(
+  simulation_dirs,
+  out_file = file.path(out_dir, "simulations_summary.csv"),
+  establish_threshold = 10
+)
+
 all_data <- extract_data(simulation_dirs)
 create_dyn_plot(all_data, out_dir)
-create_cumu_plot(all_data, out_dir)
+#create_cumu_plot(all_data, out_dir)
+
 
