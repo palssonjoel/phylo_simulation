@@ -66,12 +66,8 @@ args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
 sim_dir        <- if(length(args) >= 1) as.character(args[1])  
 
-if(is.null(out_dir)) {
-  stop("No output directory given.")
-}
-
-if(is.null(simulation)) {
-  stop("No simulation provided.")
+if(is.null(sim_dir)) {
+  stop("No simulation directory given.")
 }
 
 sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
