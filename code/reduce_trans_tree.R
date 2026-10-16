@@ -28,15 +28,13 @@ library(dplyr)
 library(ggplot2)
 library(patchwork)
 library(treeio)
+library(sys)
 
 reduce_tree <- function(sim, out_dir) {
   
   seed <- sample.int(999999999, 1)
   set.seed(seed)
-  print(paste0("Using seed: ", seed))
-  
-  cat("Working directory:", getwd(), "\n")
-  cat("Output directory:", out_dir, "\n")
+  message(paste0("Using seed: ", seed))
   
   host_table <- getTableHosts(sim)
   host_table$date.time <- host_table$out.time / 365.25 # Crete beast-friendly time format
@@ -79,8 +77,8 @@ reduce_tree <- function(sim, out_dir) {
   reduced_n <- sim_sub$host.info.A$table.hosts |> nrow()
   full_n    <- sim$host.info.A$table.hosts |> nrow()
   
-  print(paste0("Full n hosts: ", full_n))
-  print(paste0("Reduced n hosts: ", reduced_n))
+  message(paste0("Full n hosts: ", full_n))
+  message(paste0("Reduced n hosts: ", reduced_n))
   # Check dynamics for consistency
   #reduced_dyn <- getDynamic(sim_sub)
   #full_dyn    <- getDynamic(sim)
@@ -108,15 +106,10 @@ reduce_tree <- function(sim, out_dir) {
   
   
   # 4. nosoi's own functions, now on a small object
-  print("Getting transmission tree...")
   reduced_tree <- getTransmissionTree(sim_sub)
-  print("Done!")
-  
-  # 5. Save files
-  print("Saving files...")
   
   saveRDS(sim_sub, paste0(out_dir, "reduced_nosoi_sim.rds"))
-  write.csv(sim_sub$host.info.A$table.hosts, paste0(out_dir, "reduced_host_table.csv"))
+  #write.csv(sim_sub$host.info.A$table.hosts, paste0(out_dir, "reduced_host_table.csv"))
   write.beast.newick(reduced_tree, paste0(out_dir, "reduced_tree.nwk"))
   
   print(paste0("All files saved in directory: ", out_dir))
@@ -125,23 +118,38 @@ reduce_tree <- function(sim, out_dir) {
 # Arguments (positional with defaults, no checks)
 args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
-simulation     <- if(length(args) >= 1) as.character(args[1])  
-out_dir        <- if(length(args) >= 2) as.character(args[2]) 
+sim_dir <- if(length(args) >= 1) as.character(args[1])  
 
+if(is.null(sim_dir)) {
+  stop("No simulation directory given.")
+}
 if(is.null(out_dir)) {
   stop("No output directory given.")
 }
 
-if(is.null(simulation)) {
-  stop("No simulation provided.")
+sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
+simulation_dirs <- list.dirs(sim_dir)
+
+# Remove first and last elements
+simulation_dirs <- simulation_dirs[-1]  # Root folder
+simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
+
+for(dir in simulation_dirs) {
+  sim_file <- paste0(dir, "/nosoi_sim.rds")
+  sim <- readRDS(sim_file)
+  
+  message("Getting transmission tree...")
+  start_time <- Sys.time()
+  reduce_tree(sim, dir)
+  end_time <- Sys.time()
+  
+  duration <- difftime(end_time, start_time, units = "mins")
+  
+  msg <- paste0(
+    "Reduced transmission tree extracted and saved. Time elapsed: ",
+    round(as.numeric(duration), 2), " ", units(duration)
+  )
+  
+  message(msg)
+  
 }
-
-#setwd("..")
-out_dir <- normalizePath(out_dir, mustWork = TRUE)
-
-cat("Working directory:", getwd(), "\n")
-cat("Output directory:", out_dir, "\n")
-
-sim <- readRDS(simulation)
-
-reduce_tree(sim=sim, out_dir=out_dir)
