@@ -25,7 +25,7 @@ extract_single_tree <- function(directory) {
     "Transmission tree extracted and saved. Time elapsed: ",
     round(as.numeric(duration), 2), " ", units(duration)
   )
-  print(msg)
+  cat(msg)
 }
 
 get_all_trees <- function(simulation_dirs) {
@@ -55,7 +55,7 @@ get_all_trees <- function(simulation_dirs) {
         round(as.numeric(duration), 2), " ", units(duration)
       )
       
-      print(msg)
+      cat(msg)
     }
     i <- i + 1L
   }
@@ -71,10 +71,6 @@ if(is.null(sim_dir)) {
 }
 
 sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
-
-cat("Working directory:",    getwd(), "\n")
-cat("Simulation directory:", sim_dir, "\n")
-
 simulation_dirs <- list.dirs(sim_dir)
 
 # Remove first and last elements
