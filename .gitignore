@@ -3,10 +3,12 @@ data/
 output/simulation
 output/simulation_5y_dens
 output/sim_5y_10states
-
+/output/
 
 # Files
 .Rhistory
 .RData
 .RDataTmp
 .Rproj.user
+key.txt
+key.txt.pub
