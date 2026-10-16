@@ -182,7 +182,7 @@ create_dyn_plot <- function(all_data, out_dir) {
     theme_minimal()
   
   # Save
-  ggsave(filename = paste0(out_dir, "active_hosts_per_state.pdf"),
+  ggsave(filename = file.path(out_dir, "active_hosts_per_state.pdf"),
          plot = get_last_plot(),
          device = "pdf",
          dpi = 320)
@@ -212,7 +212,7 @@ create_cumu_plot <- function(all_data, out_dir) {
     theme_minimal()
   
   # Save
-  ggsave(filename = paste0(out_dir, "cumulative_per_state.pdf"),
+  ggsave(filename = file.path(out_dir, "cumulative_per_state.pdf"),
          plot = get_last_plot(),
          device = "pdf",
          dpi = 320)
