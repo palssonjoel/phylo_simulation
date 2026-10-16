@@ -2,6 +2,7 @@
 data/
 output/simulation
 output/simulation_5y_dens
+output/sim_5y_10states
 
 
 # Files

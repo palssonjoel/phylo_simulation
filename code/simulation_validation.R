@@ -30,7 +30,7 @@ library(dplyr)
 library(nosoi)
 
 
-simulation_dirs <- list.dirs("output/simulation_5y_dens/")
+simulation_dirs <- list.dirs("output/sim_5y_10states/")
 
 # Remove first and last elements
 simulation_dirs <- simulation_dirs[-1]  # Root folder
@@ -40,7 +40,7 @@ simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
 # TESTING
 path <- simulation_dirs[1]
 
-sim <- readRDS(paste0(path, "/reduced_nosoi_sim.rds"))
+sim <- readRDS(paste0(path, "/nosoi_sim.rds"))
 
 host_table <- getTableHosts(sim)
 state_table <- getTableState(sim)
@@ -102,10 +102,13 @@ introductions
 #########################################################
 # Load all dynamics tables into one dataframe
 
-generate_state_graphs <- function(simulation_dirs) {
+extract_data <- function(simulation_dirs) {
+  # Extract nosoi simulation data into one large list. Uncomment sections to
+  # load those as well - but this takes longer time.
   
-  host_all     <- data.frame()
-  state_all    <- data.frame()
+  # Create lists
+  #host_all     <- data.frame()
+  #state_all    <- data.frame()
   dynamics_all <- data.frame()
   cumu_all     <- data.frame()
   
@@ -118,20 +121,20 @@ generate_state_graphs <- function(simulation_dirs) {
       sim <- readRDS(sim_file)
       
       # Load data tables
-      host_table     <- getTableHosts(sim)
-      state_table    <- getTableState(sim)
+      #host_table     <- getTableHosts(sim)
+      #state_table    <- getTableState(sim)
       dynamics_table <- getDynamic(sim)
       cumu_table     <- getCumulative(sim)
       
       # Add simulation ID
-      host_table$sim_id     <- toString(i)
-      state_table$sim_id    <- toString(i)
+      #host_table$sim_id     <- toString(i)
+      #state_table$sim_id    <- toString(i)
       dynamics_table$sim_id <- toString(i)
       cumu_table$sim_id     <- toString(i)
-      
-      
-      host_all     <- rbind(host_all, host_table)
-      state_all    <- rbind(state_all, state_table)  
+
+      # Append
+      #host_all     <- rbind(host_all, host_table)
+      #state_all    <- rbind(state_all, state_table)  
       dynamics_all <- rbind(dynamics_all, dynamics_table)  
       cumu_all     <- rbind(cumu_all, cumu_table)  
     } else {
@@ -141,8 +144,8 @@ generate_state_graphs <- function(simulation_dirs) {
   }
   
   all_data <- list(
-    host_all     = host_all,
-    state_all    = state_all,
+    #host_all     = host_all,
+    #state_all    = state_all,
     dynamics_all = dynamics_all,
     cumu_all     = cumu_all
   )
@@ -150,167 +153,96 @@ generate_state_graphs <- function(simulation_dirs) {
   return(all_data)
 }
 
-test <- generate_state_graphs(simulation_dirs)
+create_dyn_plot <- function(all_data, out_dir) {
+  # Create plot showing all and average active hosts per timestep, facet-wrapped
+  # by state. Save as pdf
+  
+  # Calculate average
+  dynamics_avg <- all_data$dynamics_all |> 
+    group_by(t, state) |> 
+    summarise(Count = mean(Count, na.rm = TRUE),
+              sd = sd(Count, na.rm = TRUE),
+              .groups = "drop")
+  
+  # Create plot
+  dynamics_plot <- ggplot() +
+    # Individual simulations: faded, grouped so lines don't connect across sim_id
+    geom_line(data = all_data$dynamics_all, 
+              aes(t, Count, group = sim_id), 
+              color = "grey70", alpha = 0.4, linewidth = 0.3) +
+    # Average trajectory on top
+    geom_line(data = dynamics_avg, 
+              aes(t, Count), 
+              color = "firebrick", linewidth = 1) +
+    facet_wrap(~state) +
+    ylim(0, 100) +
+    theme_minimal()
+  
+  # Save
+  ggsave(filename = paste0(out_dir, "active_hosts_per_state.pdf"),
+         plot = get_last_plot(),
+         device = "pdf",
+         dpi = 320)
+  
+}
 
-dynamics_avg <- test$dynamics_all |> 
-  group_by(t, state) |> 
-  summarise(Count = mean(Count, na.rm = TRUE),
-            sd = sd(Count, na.rm = TRUE),
-            .groups = "drop")
+create_cumu_plot <- function(all_data, out_dir) {
+  
+  # Calculate average
+  cumu_avg <- all_data$cumu_all |> 
+    group_by(t) |> 
+    summarise(Count = mean(Count, na.rm = TRUE),
+              sd = sd(Count, na.rm = TRUE),
+              .groups = "drop")
+  
+  # Create plot
+  cumu_plot <- ggplot() +
+    # Individual simulations: faded, grouped so lines don't connect across sim_id
+    geom_line(data = all_data$cumu_all, 
+              aes(t, Count, group = sim_id), 
+              color = "grey70", alpha = 0.4, linewidth = 0.3) +
+    # Average trajectory on top
+    geom_line(data = cumu_avg, 
+              aes(t, Count), 
+              color = "firebrick", linewidth = 1) +
+    theme_minimal()
+  
+  # Save
+  ggsave(filename = paste0(out_dir, "cumulative_per_state.pdf"),
+         plot = get_last_plot(),
+         device = "pdf",
+         dpi = 320)
+}
 
-cumu_avg <- test$cumu_all |> 
-  group_by(t) |> 
-  summarise(Count = mean(Count, na.rm = TRUE),
-            sd = sd(Count, na.rm = TRUE),
-            .groups = "drop")
+# Arguments (positional with defaults, no checks)
+args <- commandArgs(trailingOnly = TRUE)
+cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
+sim_dir        <- if(length(args) >= 1) as.character(args[1])  
+out_dir        <- if(length(args) >= 2) as.character(args[2]) 
 
-ggplot() +
-  # Individual simulations: faded, grouped so lines don't connect across sim_id
-  geom_line(data = test$dynamics_all, 
-            aes(t, Count, group = sim_id), 
-            color = "grey70", alpha = 0.4, linewidth = 0.3) +
-  # Average trajectory on top
-  geom_line(data = dynamics_avg, 
-            aes(t, Count), 
-            color = "firebrick", linewidth = 1) +
-  facet_wrap(~state) +
-  ylim(0, 100) +
-  theme_minimal()
+if(is.null(out_dir)) {
+  stop("No output directory given.")
+}
 
-# Cumulative 
-ggplot() +
-  # Individual simulations: faded, grouped so lines don't connect across sim_id
-  geom_line(data = test$cumu_all, 
-            aes(t, Count, group = sim_id), 
-            color = "grey70", alpha = 0.4, linewidth = 0.3) +
-  # Average trajectory on top
-  geom_line(data = cumu_avg, 
-            aes(t, Count), 
-            color = "firebrick", linewidth = 1) +
-  theme_minimal()
+if(is.null(simulation)) {
+  stop("No simulation provided.")
+}
 
+sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
+out_dir <- normalizePath(out_dir, mustWork = TRUE)
 
+cat("Working directory:",    getwd(), "\n")
+cat("Simulation directory:", sim_dir, "\n")
+cat("Output directory:",     out_dir, "\n")
 
-##########################
-#TESTING BELOW
-# Animate a nosoi discrete-structure simulation across European countries
-# Adapted from https://slequime.github.io/nosoi/articles/examples/viz.html
-# (the "Benelux" map example), rewritten to scale to 18 states.
-#
-# Install once if needed:
-# install.packages(c("data.table","dplyr","ggplot2","gganimate","viridis","maps","gifski"))
+simulation_dirs <- list.dirs(sim_dir)
 
-library(nosoi)
-library(data.table)
-library(dplyr)
-library(ggplot2)
-library(gganimate)
-library(viridis)
+# Remove first and last elements
+simulation_dirs <- simulation_dirs[-1]  # Root folder
+simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
 
-# ---- 0. Settings -------------------------------------------------------------
-sim    <- sim        # <-- replace with the name of YOUR nosoiSim object
-metric <- "active"           # "active"     = hosts currently infected in each country
-# "cumulative" = total infections that have occurred there
-step   <- 1L                 # time-step thinning: 1 = every step, 5 = every 5th step, etc.
-# (raise this if your simulation is long; frames = total.time/step)
+# Run functions
+all_data <- extract_data(simulation_dirs)
+create_dyn_plot(all_data, out_dir)
+create_cumu_plot(all_data, out_dir)
 
-# ---- 1. Country centroids (state names must match your simulation's states) ---
-centroids <- data.table(
-  name = c("Albania","Austria","Belgium","Croatia","Czechia","Denmark","Germany",
-           "Greece","Hungary","Italy","Luxembourg","Netherlands","Poland",
-           "Portugal","Romania","Serbia","Slovakia","Spain"),
-  lat  = c(41.15, 47.52, 50.50, 45.10, 49.82, 56.26, 51.17,
-           39.07, 47.16, 41.87, 49.82, 52.13, 51.92,
-           39.40, 45.94, 44.02, 48.67, 40.46),
-  long = c(20.17, 14.55,  4.47, 15.20, 15.47,  9.50, 10.45,
-           21.82, 19.50, 12.57,  6.13,  5.29, 19.15,
-           -8.22, 24.97, 21.01, 19.70, -3.75)
-)
-
-centroids <- rbind(centroids, data.table(
-  name = c("Bulgaria", "France", "Slovenia"),
-  lat  = c(42.73, 46.23, 46.15),
-  long = c(25.49,  2.21, 14.99)
-))
-
-# ---- 2. Extract state occupancy over time -------------------------------------
-st   <- as.data.table(getTableState(sim))   # hosts.ID, state, time.from, time.to
-tmax <- as.integer(sim$total.time)
-
-st[, `:=`(time.from = as.integer(time.from), time.to = as.integer(time.to))]
-st[is.na(time.to), time.to := tmax + 1L]    # still-active hosts stay until the end
-st[, row := .I]
-
-frames <- seq(0L, tmax, by = step)
-
-# Which state each host is in at each time step (vectorised replacement for the
-# slow for-loop used in the tutorial)
-occupancy <- st[, .(time = time.from:max(time.from, time.to - 1L)), by = row]
-occupancy[, state := st$state[row]]
-occupancy <- occupancy[time %in% frames]
-
-active_counts <- occupancy[, .N, by = .(time, state)]
-
-# Cumulative infections per country, from the infection table (inf.in / inf.time)
-# host_table must be your getTableHosts() output, as in your message
-hosts <- as.data.table(host_table)[!is.na(inf.in)]
-hosts[, inf.time := as.integer(inf.time)]
-cum_counts <- CJ(state = centroids$name, time = frames)
-cum_counts[, N := mapply(function(s, t) sum(hosts$inf.in == s & hosts$inf.time <= t),
-                         state, time)]
-
-counts <- if (metric == "active") active_counts else cum_counts
-counts <- counts[N > 0] %>%
-  left_join(centroids, by = c("state" = "name"))
-
-# ---- 3. Movement events between countries ------------------------------------
-setorder(st, hosts.ID, time.from)
-moves <- st[, .(from = state, to = shift(state, -1L), time = time.to), by = hosts.ID
-][!is.na(to) & from != to]
-moves[, time := (time %/% step) * step]     # snap to the animation frames
-moves <- moves[time %in% frames, .N, by = .(time, from, to)]
-
-moves <- moves %>%
-  left_join(centroids, by = c("from" = "name")) %>%
-  rename(lat_from = lat, long_from = long) %>%
-  left_join(centroids, by = c("to" = "name")) %>%
-  rename(lat_to = lat, long_to = long)
-
-# Catch name mismatches early
-stopifnot("Some states in the simulation don't match `centroids$name`" =
-            !anyNA(counts$lat) && !anyNA(moves$lat_from) && !anyNA(moves$lat_to))
-
-# ---- 4. Animated map ---------------------------------------------------------
-worldmap <- borders("world", colour = "gray50", fill = "#efede1")
-
-anim_plot <- ggplot() +
-  worldmap +
-  coord_fixed(ratio = 1.5, xlim = c(-10, 30), ylim = c(35, 58)) +
-  # movement arrows (thickness = number of movers in that step)
-  geom_curve(data = moves,
-             aes(x = long_from, y = lat_from, xend = long_to, yend = lat_to,
-                 linewidth = N),
-             arrow = arrow(length = unit(0.02, "npc"), type = "closed"),
-             curvature = 0.2, colour = "gray30", alpha = 0.6) +
-  # bubbles per country
-  geom_point(data = counts,
-             aes(long, lat, colour = state, size = N), alpha = 0.8) +
-  # country labels (static)
-  geom_text(data = centroids, aes(long, lat - 0.9, label = name),
-            size = 2.5, colour = "black") +
-  scale_size_area(max_size = 25, guide = "none") +
-  scale_linewidth(range = c(0.3, 1.5), guide = "none") +
-  scale_colour_viridis_d(guide = "none") +
-  theme_void() +
-  transition_states(time, transition_length = 1, state_length = 1) +
-  labs(title = paste0("Time: {closest_state}  (", metric, " infections)"))
-
-anim <- animate(anim_plot,
-                nframes = length(frames) * 2 + 10,
-                fps = 10, width = 900, height = 800, end_pause = 10)
-
-anim_save("nosoi_europe.gif", anim)
-
-# For an mp4 instead (needs the 'av' package):
-# animate(anim_plot, nframes = length(frames) * 2 + 10, fps = 10,
-#         width = 900, height = 800, renderer = av_renderer("nosoi_europe.mp4"))

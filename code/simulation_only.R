@@ -303,7 +303,7 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
     #}
     
     # Density dependent suppression
-    h <- 2   # sharpess of suppression. 1 = gradual, 2 = strong
+    h <- 1   # sharpess of suppression. 1 = gradual, 2 = strong
     q <- 0.01 # prop of population to use for suppression
     K <- q * pop
     
