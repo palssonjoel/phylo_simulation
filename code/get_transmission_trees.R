@@ -87,3 +87,6 @@ simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
 
 # Extract only one for testing
 extract_single_tree(simulation_dirs[1])
+
+# Uncomment to extract all trees
+#get_all_trees(simulation_dirs)
