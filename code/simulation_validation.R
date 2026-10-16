@@ -223,8 +223,6 @@ out_dir        <- if(length(args) >= 2) as.character(args[2])
 sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
 out_dir <- normalizePath(out_dir, mustWork = TRUE)
 
-cat("Working directory:",    getwd(), "\n")
-cat("Simulation directory:", sim_dir, "\n")
 cat("Output directory:",     out_dir, "\n")
 
 simulation_dirs <- list.dirs(sim_dir)

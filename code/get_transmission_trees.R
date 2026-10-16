@@ -52,7 +52,7 @@ get_all_trees <- function(simulation_dirs) {
       
       msg <- paste0(
         "Transmission tree extracted and saved. Time elapsed: ",
-        round(as.numeric(duration), 2), " ", units(duration)
+        round(as.numeric(duration), 2), " ", units(duration), "\n\n"
       )
       
       cat(msg)
