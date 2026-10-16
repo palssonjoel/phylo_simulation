@@ -30,74 +30,74 @@ library(dplyr)
 library(nosoi)
 
 
-simulation_dirs <- list.dirs("output/sim_5y_10states/")
+#simulation_dirs <- list.dirs("output/sim_5y_10states/")
 
 # Remove first and last elements
-simulation_dirs <- simulation_dirs[-1]  # Root folder
-simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
+#simulation_dirs <- simulation_dirs[-1]  # Root folder
+#simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
 
 ############################3
 # TESTING
-path <- simulation_dirs[1]
+#path <- simulation_dirs[1]
 
-sim <- readRDS(paste0(path, "/nosoi_sim.rds"))
+#sim <- readRDS(paste0(path, "/nosoi_sim.rds"))
 
-host_table <- getTableHosts(sim)
-state_table <- getTableState(sim)
-dynamics_table <- getDynamic(sim)
-cumu_table <- getCumulative(sim)
-sim_sum <- summary(sim)
+#host_table <- getTableHosts(sim)
+#state_table <- getTableState(sim)
+#dynamics_table <- getDynamic(sim)
+#cumu_table <- getCumulative(sim)
+#sim_sum <- summary(sim)
 
-ggplot(cumu_table, aes(t, Count)) +
-  geom_line() 
+#ggplot(cumu_table, aes(t, Count)) +
+#  geom_line() 
 
-ggplot(dynamics_table |> filter(state == "Denmark"), aes(t, Count, color = state)) +
-  geom_line() +
-  labs(
-    title = "No. active hosts"
-  )
+#ggplot(dynamics_table |> filter(state == "Denmark"), aes(t, Count, color = state)) +
+#  geom_line() +
+#  labs(
+#    title = "No. active hosts"
+#  )
 
 # R0
-data = data.frame(R0=getR0(sim)$R0.dist)
-ggplot(data=data, aes(x=R0)) + geom_histogram() + theme_minimal()
+#data = data.frame(R0=getR0(sim)$R0.dist)
+#ggplot(data=data, aes(x=R0)) + geom_histogram() + theme_minimal()
 
 # Active hosts per timestep, by state
-dynamics_table |> 
-  group_by(state, t) |> 
-  ggplot(aes(t, Count, color=state)) +
-  geom_path(linewidth = 1) +
-  labs(
-    title = "Epidemic dynamics",
-    y = "No. Active hosts",
-    x = "time"
-  ) 
+#dynamics_table |> 
+#  group_by(state, t) |> 
+#  ggplot(aes(t, Count, color=state)) +
+#  geom_path(linewidth = 1) +
+#  labs(
+#    title = "Epidemic dynamics",
+#    y = "No. Active hosts",
+#    x = "time"
+#  ) 
 
 # no introductions into states
 # Look up the infection state of each infector
-infector_states <- host_table[, .(
-  infector_id = hosts.ID,
-  infector_state = inf.in
-)]
+#infector_states <- host_table[, .(
+#  infector_id = hosts.ID,
+#  infector_state = inf.in
+#)]
 
 # Add infector state to each infected host
-host_table2 <- merge(
-  host_table,
-  infector_states,
-  by.x = "inf.by",
-  by.y = "infector_id",
-  all.x = TRUE
-)
+#host_table2 <- merge(
+#  host_table,
+#  infector_states,
+#  by.x = "inf.by",
+#  by.y = "infector_id",
+#  all.x = TRUE
+#)
 
-introductions <- host_table2[
-  !is.na(infector_state) &
-    infector_state != inf.in,
-  .(introductions = .N),
-  by = inf.in
-]
+#introductions <- host_table2[
+#  !is.na(infector_state) &
+#    infector_state != inf.in,
+#  .(introductions = .N),
+#  by = inf.in
+#]
 
-setorder(introductions, -introductions)
+#setorder(introductions, -introductions)
 
-introductions
+#introductions
 
 #########################################################
 # Load all dynamics tables into one dataframe
