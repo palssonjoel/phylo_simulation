@@ -43,6 +43,8 @@ reduce_tree <- function(sim, out_dir) {
   index <- slice_head(host_table)
   final <- slice_tail(host_table)
   
+  message("Creating reduced simulation...")
+  
   # Random reduction
   host_subsample <- slice_sample(host_table, n=10000); host_subsample <- rbind(index, host_subsample, final)
   
@@ -77,6 +79,7 @@ reduce_tree <- function(sim, out_dir) {
   reduced_n <- sim_sub$host.info.A$table.hosts |> nrow()
   full_n    <- sim$host.info.A$table.hosts |> nrow()
   
+  message("Done!")
   message(paste0("Full n hosts: ", full_n))
   message(paste0("Reduced n hosts: ", reduced_n))
   # Check dynamics for consistency
@@ -106,6 +109,7 @@ reduce_tree <- function(sim, out_dir) {
   
   
   # 4. nosoi's own functions, now on a small object
+  message("Getting transmission tree...")
   reduced_tree <- getTransmissionTree(sim_sub)
   
   saveRDS(sim_sub, paste0(out_dir, "reduced_nosoi_sim.rds"))
@@ -138,7 +142,7 @@ for(dir in simulation_dirs) {
   sim_file <- paste0(dir, "/nosoi_sim.rds")
   sim <- readRDS(sim_file)
   
-  message("Getting transmission tree...")
+  message(paste0("Reducing simulation in: ", dir))
   start_time <- Sys.time()
   reduce_tree(sim, dir)
   end_time <- Sys.time()
@@ -151,5 +155,4 @@ for(dir in simulation_dirs) {
   )
   
   message(msg)
-  
 }
