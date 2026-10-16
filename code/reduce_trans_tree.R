@@ -122,34 +122,22 @@ reduce_tree <- function(sim, out_dir) {
 # Arguments (positional with defaults, no checks)
 args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
-sim_dir <- if(length(args) >= 1) as.character(args[1])  
 
-if(is.null(sim_dir)) {
-  stop("No simulation directory given.")
+if (length(args) < 1) stop("No simulation directory given.")
+
+dir <- normalizePath(args[1], mustWork = TRUE)
+
+if (file.exists(file.path(dir, "reduced_tree.nwk"))) {
+  message("Reduced tree already exists in: ", dir, ". Nothing to do.")
+  quit(save = "no", status = 0)
 }
 
-sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
-simulation_dirs <- list.dirs(sim_dir)
+sim <- readRDS(file.path(dir, "nosoi_sim.rds"))
 
-# Remove first and last elements
-simulation_dirs <- simulation_dirs[-1]  # Root folder
-simulation_dirs <- simulation_dirs[-length(simulation_dirs)] # log folder
+message("Reducing simulation in: ", dir)
+start_time <- Sys.time()
+reduce_tree(sim, dir)
+duration <- difftime(Sys.time(), start_time, units = "mins")
 
-for(dir in simulation_dirs) {
-  sim_file <- paste0(dir, "/nosoi_sim.rds")
-  sim <- readRDS(sim_file)
-  
-  message(paste0("Reducing simulation in: ", dir))
-  start_time <- Sys.time()
-  reduce_tree(sim, dir)
-  end_time <- Sys.time()
-  
-  duration <- difftime(end_time, start_time, units = "mins")
-  
-  msg <- paste0(
-    "Reduced transmission tree extracted and saved. Time elapsed: ",
-    round(as.numeric(duration), 2), " ", units(duration)
-  )
-  
-  message(msg)
-}
+message("Reduced transmission tree extracted and saved. Time elapsed: ",
+        round(as.numeric(duration), 2), " ", units(duration))

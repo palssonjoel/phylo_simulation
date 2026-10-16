@@ -115,6 +115,7 @@ extract_data <- function(simulation_dirs) {
   i <- as.integer(1) 
   
   for (dir in simulation_dirs) {
+    print(paste0("Reading file in: ", dir))
     sim_file <- paste0(dir, "/nosoi_sim.rds")
     
     if (file.exists(sim_file)) {
@@ -140,6 +141,7 @@ extract_data <- function(simulation_dirs) {
     } else {
       message(paste0("Simulation missing in ", sim_file))
     }
+    print(paste0("Finished processing file in: ", dir))
     i <- i + 1L
   }
   
@@ -165,6 +167,7 @@ create_dyn_plot <- function(all_data, out_dir) {
               .groups = "drop")
   
   # Create plot
+  print("Creating dynamics plot...")
   dynamics_plot <- ggplot() +
     # Individual simulations: faded, grouped so lines don't connect across sim_id
     geom_line(data = all_data$dynamics_all, 
@@ -196,6 +199,7 @@ create_cumu_plot <- function(all_data, out_dir) {
               .groups = "drop")
   
   # Create plot
+  print("Creating cumulative plot...")
   cumu_plot <- ggplot() +
     # Individual simulations: faded, grouped so lines don't connect across sim_id
     geom_line(data = all_data$cumu_all, 
