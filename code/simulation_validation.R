@@ -220,14 +220,6 @@ cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n
 sim_dir        <- if(length(args) >= 1) as.character(args[1])  
 out_dir        <- if(length(args) >= 2) as.character(args[2]) 
 
-if(is.null(out_dir)) {
-  stop("No output directory given.")
-}
-
-if(is.null(simulation)) {
-  stop("No simulation provided.")
-}
-
 sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
 out_dir <- normalizePath(out_dir, mustWork = TRUE)
 
