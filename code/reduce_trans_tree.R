@@ -112,9 +112,9 @@ reduce_tree <- function(sim, out_dir) {
   message("Getting transmission tree...")
   reduced_tree <- getTransmissionTree(sim_sub)
   
-  saveRDS(sim_sub, paste0(out_dir, "reduced_nosoi_sim.rds"))
+  saveRDS(sim_sub, file.path(out_dir, "reduced_nosoi_sim.rds"))
   #write.csv(sim_sub$host.info.A$table.hosts, paste0(out_dir, "reduced_host_table.csv"))
-  write.beast.newick(reduced_tree, paste0(out_dir, "reduced_tree.nwk"))
+  write.beast.newick(reduced_tree, file.path(out_dir, "reduced_tree.nwk"))
   
   print(paste0("All files saved in directory: ", out_dir))
 }
