@@ -261,4 +261,5 @@ pop_stats <- read.csv("output/trade_movement_rates_eu.csv") |>
   select(exporter, exporter_herd_size) |> 
   distinct()
 
+props <- calculate_bias(seq_data, pop_stats)
 run_simulation_pipeline(full_sim, n, n_draws = 2, sim_dir)
