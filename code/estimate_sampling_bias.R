@@ -211,7 +211,8 @@ run_simulation_pipeline <- function(sim, n = 500, n_draws = 2, out_dir) {
     }
   }
  
-  sample_table <- bind_rows(samples)
+  sample_table <- bind_rows(samples)               # one row per host, scheme, draw
+  union_ids    <- unique(sample_table$hosts.ID)    # each sampled host once
   
   ht <- as.data.table(host_table); setkey(ht, hosts.ID)
   
@@ -246,13 +247,14 @@ args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
 sim_dir        <- if(length(args) >= 1) as.character(args[1])  
 n              <- if(length(args) >= 2) as.integer(args[2]) else 150
+out_dir        <- if(length(args) >= 3) as.character(args[3]) 
 
 if(is.null(sim_dir)) {
   stop("No simulation directory given.")
 }
 
 sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
-
+out_dir <- normalizePath(out_dir, mustWork = TRUE)
 # Load data
 #test_sim <- readRDS("output/simulation/1/nosoi_sim.rds")
 full_sim <- readRDS(file.path(sim_dir, "/nosoi_sim.rds"))
@@ -262,4 +264,4 @@ pop_stats <- read.csv("output/trade_movement_rates_eu.csv") |>
   distinct()
 
 props <- calculate_bias(seq_data, pop_stats)
-run_simulation_pipeline(full_sim, n, n_draws = 2, sim_dir)
+run_simulation_pipeline(full_sim, n, n_draws = 2, out_dir)
