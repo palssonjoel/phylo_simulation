@@ -178,7 +178,7 @@ sample_scheme <- function(host_table, scheme, n = 500) {
   return(samples)
 }
 
-run_simulation_pipeline <- function(sim, n = 500, n_draws = 2, out_dir) {
+run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
   # 1. Load simulation (done by caller, once per .rds)
   # 2. For each scheme x draw: sample n host IDs from the FULL host table
   #    -> table of (host_id, scheme, draw)
@@ -192,31 +192,26 @@ run_simulation_pipeline <- function(sim, n = 500, n_draws = 2, out_dir) {
   host_table <- getHostData(sim)
   schemes <- c("real", "prop", "random")
   samples <- list()
-  
-  # Create table with drawn IDs, scheme used, draw no., seed
-  for (i in seq_len(n_draws)) {
-    for (s in schemes) {
-      
-      seed <- sample.int(999999999, 1)
-      set.seed(seed)
-      
-      ids <- sample_scheme(host_table, scheme = s, n = n)
-      
-      samples[[paste(s, i, sep = "_")]] <- tibble(
-        hosts.ID = ids,
-        scheme   = s,
-        draw     = i,
-        seed     = seed
-      )
+  n_values <- c(150, 500)
+
+  for (n in n_values) {
+    for (i in seq_len(n_draws)) {
+      for (s in schemes) {
+        seed <- sample.int(999999999, 1)
+        set.seed(seed)
+        ids <- sample_scheme(host_table, s, n)     
+        samples[[paste(s, n, i, sep = "_")]] <- tibble(
+          hosts.ID = ids, scheme = s, n = n, draw = i, seed = seed
+        )
+      }
     }
   }
- 
-  sample_table <- bind_rows(samples)               # one row per host, scheme, draw
-  union_ids    <- unique(sample_table$hosts.ID)    # each sampled host once
+  sample_table <- bind_rows(samples)
+  union_ids    <- unique(sample_table$hosts.ID)
   
   ht <- as.data.table(host_table); setkey(ht, hosts.ID)
   
-  keep <- unique(sample_table$hosts.ID); frontier <- keep
+  keep <- union_ids; frontier <- keep
   repeat {
     par <- unique(ht[.(frontier), inf.by])
     par <- par[!is.na(par) & par != "NA"]
@@ -246,8 +241,7 @@ run_simulation_pipeline <- function(sim, n = 500, n_draws = 2, out_dir) {
 args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
 sim_dir        <- if(length(args) >= 1) as.character(args[1])  
-n              <- if(length(args) >= 2) as.integer(args[2]) else 150
-out_dir        <- if(length(args) >= 3) as.character(args[3]) 
+out_dir        <- if(length(args) >= 2) as.character(args[2]) 
 
 if(is.null(sim_dir)) {
   stop("No simulation directory given.")
@@ -264,4 +258,4 @@ pop_stats <- read.csv("output/trade_movement_rates_eu.csv") |>
   distinct()
 
 props <- calculate_bias(seq_data, pop_stats)
-run_simulation_pipeline(full_sim, n, n_draws = 2, out_dir)
+run_simulation_pipeline(full_sim, n_draws = 2, out_dir)

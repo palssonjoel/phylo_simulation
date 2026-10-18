@@ -289,7 +289,7 @@ create_cumu_plot <- function(all_data, out_dir) {
     # Average trajectory on top
     geom_line(data = cumu_avg, 
               aes(t, Count), 
-              color = "firebrick", linewidth = 1) +
+              color = "firebrick", linewidth = 0.5) +
     theme_minimal()
   
   # Save
