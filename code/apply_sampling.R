@@ -81,11 +81,15 @@ run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
   # 4. Build transmission tree on this reduced host set
   # 5. Extract true node states, prune tree to the union of sampled hosts
   
+  print("Getting host table...")
   host_table <- getHostData(sim)
+  print("Done!")
+  
   schemes <- c("real", "prop", "random")
   samples <- list()
   n_values <- c(150, 500)
-
+  
+  print("Sampling simulation...")
   for (n in n_values) {
     for (i in seq_len(n_draws)) {
       for (s in schemes) {
@@ -97,6 +101,7 @@ run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
         )
       }
     }
+    print("Sampling done!")
   }
   sample_table <- bind_rows(samples)
   union_ids    <- unique(sample_table$hosts.ID)
@@ -118,8 +123,10 @@ run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
   sim_sub$host.info.A$table.state <- sim$host.info.A$table.state[hosts.ID %chin% keep]
   sim_sub$host.info.A$N.infected  <- length(keep)
   
+  print("Bulding union tree...")
   tree <- getTransmissionTree(sim_sub)
   phy <- tree@phylo
+  print("Tree done!")
   
   union_tree <- ape::drop.tip(phy, setdiff(phy$tip.label, union_ids))
   stopifnot(ape::Ntip(union_tree) == length(union_ids))
