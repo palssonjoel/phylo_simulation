@@ -22,8 +22,8 @@
 library(seqinr)
 library(nosoi)
 
-seqs <- read.fasta("output/simulation_5y_dens/1/alignment.fasta")
-reduced_sim <- readRDS("output/simulation_5y_dens/1/reduced_nosoi_sim.rds")
+#seqs <- read.fasta("output/simulation/1/simulated_alignment.fa")
+#reduced_sim <- readRDS("output/simulation/1/subsampled_nosoi_sim.rds")
 
 update_headers <- function(nosoi_sim, seqs) {
   # Load host_table
@@ -80,5 +80,5 @@ seqs        <- read.fasta(seqs)
 
 # Run function and save
 updated_seqs <- update_headers(reduced_sim, seqs)
-write.fasta(updated_seqs, names(updated_seqs), paste0(out_dir, "updated_alignment.fasta"))
+write.fasta(updated_seqs, names(updated_seqs), file.path(out_dir, "updated_alignment.fasta"))
 

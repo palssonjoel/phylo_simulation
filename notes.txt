@@ -169,24 +169,34 @@ I've lowered the threshold at which density dependence starts kicking in to 0.00
 The current scale is top 10 largest countries (by pig population), for 5 years (also running 10 years). It's not done, but these can probably be run in <24 hours, which is much
 better. 
 
-I've also created a script to update fasta headers from the IQtree output to include spatial and temporal information too. Spatial is the current.in, and time is based on the
-out.time, which is in keeping with how nosoi's internal getTransmisisonTree() function works. This means that hosts which have not exited the simulation (in one run: 3.7%) will
-have an out.time = NA. To deal with this, their out.time is set to the end time of the simulation. 
+I've also created a script to update fasta headers from the IQtree output to include spatial and temporal information too. Spatial is the current.in, and time is based on the out.time, which is in keeping with how nosoi's internal getTransmisisonTree() function works. This means that hosts which have not exited the simulation (in one run: 3.7%) will have an out.time = NA. To deal with this, their out.time is set to the end time of the simulation. 
 
-Finally, I've also created a script to estimate sampling bias. Using different databases with different filtering (e.g. HA or WGS, NCBI or GISAID), but I decided to use only NCBI
-because it is large (GISAID gave only a handfull), and I think choosing a reference is best instead of e.g. averaging.I've downloaded a set of roughly 1,300 sequences from NCBI filtered as such:
+Finally, I've also created a script to estimate sampling bias. Using different databases with different filtering (e.g. HA or WGS, NCBI or GISAID), but I decided to use only NCBI because it is large (GISAID gave only a handfull), and I think choosing a reference is best instead of e.g. averaging.I've downloaded a set of roughly 1,300 sequences from NCBI filtered as such:
  - HA only
  - H1N1 only
  - Europe only
  - Sampled in swine
  - 2000-01-01 to 2026-10-01
  
-This could be subject to change. I use HA because it is most commonly sequenced in a surveillance context. The timeframe may be what I alter, since a decent idea may be to make
-it match the timeframe of my simulation, but this isn't decided yet. 
+This could be subject to change. I use HA because it is most commonly sequenced in a surveillance context. The timeframe may be what I alter, since a decent idea may be to make it match the timeframe of my simulation, but this isn't decided yet. 
 
-For a visualization, I filter to the relevant countries and divide each country's proportion of sequences by the proportion of population, and show the log. This means that
-under-sampled countries are negative, and oversamples are positive. In terms of applying it, the proportion of sequences will determine how many sequences each country gets,
+For a visualization, I filter to the relevant countries and divide each country's proportion of sequences by the proportion of population, and show the log. This means that under-sampled countries are negative, and oversamples are positive. In terms of applying it, the proportion of sequences will determine how many sequences each country gets,
 probably binned by some sort of temporal fashion. 
+
+## 18-10-2026:
+I've thought about the issue with the size of the transmission tree, and my previous solution of randomly taking hosts and all of their ancestors to recreate a smaller transmission chain. I'm worried that this approach will change the dynamic of the simulation, so instead I'm trying to apply the sampling schemes directly on the simulation output independently of each other to generate a list of sampled hosts for each sampling scheme (biased, random, and proportional; 500 and 150 sequences, 2 draws each).The ancestral hosts to the sampled individuals are the appended, and a pruned tranmission tree is constructed from this, which I will feed into alisim. My thinking is that I can refer back to the list of hosts for each sampling scheme and extract the sequences for each sampling scheme and create new alignments which I feed into BEAST. 
+This way, I sample hosts directly from the full simulation, and get a transmission tree which contain all combined sampled hosts, but each individual round of sampling contains only 150 - 500. All share one epidemic and mutation history, and if a host is picked by more than one sampling scheme it will share the same sequence.
+
+## 21-10-2026:
+Subsampling as such works, but the states are not carried over. For now this is okay, but for later analysis
+or visualizations, I might need to figure out a way to fix this. The states are written in the sample_table(s) though, so it should be possible to append them to the tree.
+
+I need to settle on a good structure for each simulation. Right now, each simulation gets one .rds file. From this, three sampling schemes (times 2 draws) are pulled and one union tree is created. This is used to create a simulated sequences fasta, which holds all of the sequences for the hosts in the tree. From this, the sequences belonging to each sampling scheme is pulled, which right now is six (proportional, realistic, random; 2 draws for each). 
+
+This gives a total of six files per simulation for a total of 60 which I need to run MASCOT on. Two MASCOT runs each give 120 runs, and the same for BEASTX. 
+
+This framework is seemingly able to improve MASCOT speeds, and it seems promising:
+https://peerj.com/articles/9473/#supplementary-material
 
 
 
