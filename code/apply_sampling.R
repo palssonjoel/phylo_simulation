@@ -144,5 +144,13 @@ sim_dir <- normalizePath(sim_dir, mustWork = TRUE)
 out_dir <- normalizePath(out_dir, mustWork = TRUE)
 
 #test_sim <- readRDS("output/simulation/1/nosoi_sim.rds")
-full_sim <- readRDS(file.path(sim_dir, "/nosoi_sim.rds"))
+full_sim <- tryCatch({
+  readRDS(file.path(sim_dir, "/nosoi_sim.rds"))
+}, error = function(e) {
+  cat(paste0("No simulation found in: ", sim_dir))
+  NULL
+}
+)
+  
+  readRDS(file.path(sim_dir, "/nosoi_sim.rds"))
 run_simulation_pipeline(test_sim, n_draws = 2, out_dir)
