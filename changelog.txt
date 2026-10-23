@@ -69,6 +69,17 @@ Author: Joel Pålsson
 ## 15-10-2026:
   - Simulation no longer creates separate, numbered directories in the out_dir. This is done by slurm array jobs
     instead.
+
+## 23-10-2026:
+  - Cleaned up the script, removed unused parts, including:
+    - Country-specific transmission scaling
+    - Kept only p_trans_density2, now only called p_trans_density
+    - Removed "unused" countries from the simulation
+  - Changed density dependent reduction to gradual
+  - Removed logger (all log_print changed to print)
+  - Removed HKY
+  - Removed calculate_inf_duration 
+  - Removed create_alignment
   
   
 ################################################################################

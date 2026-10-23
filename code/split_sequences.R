@@ -72,7 +72,7 @@ sample_table$category <- paste0(sample_table$scheme, "_",
                                 sample_table$n, "_", 
                                 sample_table$draw)
 
-out_dir <- file.path(out_dir, "seqs")
+out_dir <- file.path(out_dir, "sample_seqs")
 
 if(!dir.exists(out_dir)) {
   dir.create(out_dir)

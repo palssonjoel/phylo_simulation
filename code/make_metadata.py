@@ -1,15 +1,20 @@
 import sys
+import os
 
-files = sys.argv[1:]
 
-#files = ["../output/simulation/1/subsamples/random_150_no1.fasta", "../output/simulation/1/subsamples/random_500_no1.fasta"]
+dir = sys.argv[1]
+out_dir = sys.argv[2]
+
+files = os.listdir(dir)
 headers = []
 
 for file in files:
-  outfile = (file.split("/")[5]).split(".")[0] + "_metadata.csv"
+  outfile = file.split(".")[-2] + "_metadata.tsv"
+  outfile = os.path.join(out_dir, outfile)
 
+  file = os.path.join(dir, file)
   with open(file, "r") as file, open(outfile, "w") as outfile:
-    outfile.write("name,location,date\n")
+    outfile.write("name\tlocation\tdate\n")
     for line in file:
       if line.startswith(">"):
         line = line.replace(">", "")
@@ -21,9 +26,9 @@ for file in files:
 
         for i in split_line:
           if n == 0:
-            outfile.write(f"{line},")         
+            outfile.write(f"{line}\t")         
           elif n < limit-1:
-            outfile.write(f"{i},")
+            outfile.write(f"{i}\t")
           else: 
             i = i.strip()
             outfile.write(f"{i}\n")
