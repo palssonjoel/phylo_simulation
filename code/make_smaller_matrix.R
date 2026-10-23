@@ -32,18 +32,35 @@ top_10_countries <- c("Hungary",
                       "Germany",
                       "Spain")
 
+top_5_countries <- c("Netherlands",
+                     "Denmark",
+                     "France",
+                     "Germany",
+                     "Spain")
+
 transition_matrix <- as.matrix(
   read.csv("output/trade_matrix_daily_probabilities_eu.csv",
            row.names = 1,
            check.names = FALSE))
 
-small_matrix <- transition_matrix[
+matrix_10 <- transition_matrix[
   rownames(transition_matrix) %in% top_10_countries,
   colnames(transition_matrix) %in% top_10_countries,
   drop = FALSE
 ]
 
+matrix_5 <- transition_matrix[
+  rownames(transition_matrix) %in% top_5_countries,
+  colnames(transition_matrix) %in% top_5_countries,
+  drop = FALSE
+]
+
 write.csv(
-  small_matrix,
+  matrix_10,
   "output/trade_matrix_top10.csv",
+  row.names = TRUE) 
+
+write.csv(
+  matrix_5,
+  "output/trade_matrix_top5.csv",
   row.names = TRUE)  

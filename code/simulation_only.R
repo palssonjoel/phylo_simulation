@@ -277,15 +277,25 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
 run_simulation <- function(max_infections, 
                            sim_length,
                            run_no, 
-                           out_dir) {
+                           out_dir,
+                           no_states) {
   
   # SETUP
   dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   
-  transition_matrix <- as.matrix(
-    read.csv("../output/trade_matrix_top10.csv",
-             row.names = 1,
-             check.names = FALSE))
+  if(no_states == 10) {
+    transition_matrix <- as.matrix(
+      read.csv("../output/trade_matrix_top10.csv",
+               row.names = 1,
+               check.names = FALSE))
+  }
+  
+  if(no_states == 5) {
+    transition_matrix <- as.matrix(
+      read.csv("../output/trade_matrix_top5.csv",
+               row.names = 1,
+               check.names = FALSE))
+  }
   
   
   # Normalize transition matrix
@@ -462,10 +472,11 @@ run_simulation <- function(max_infections,
 # Arguments (positional with defaults, no checks)
 args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
-max_infections <- if(length(args) >= 1) as.numeric(args[1])   else 10000
-sim_length     <- if(length(args) >= 2) as.numeric(args[2])   else 365
-run_no         <- if(length(args) >= 3) as.numeric(args[3])   else 50
-out_dir        <- if(length(args) >= 4) as.character(args[4]) else "/output/simulation/"
+max_infections    <- if(length(args) >= 1) as.numeric(args[1])   else 10000
+sim_length        <- if(length(args) >= 2) as.numeric(args[2])   else 365
+run_no            <- if(length(args) >= 3) as.numeric(args[3])   else 50
+no_states         <- if(length(args) >= 4) as.numeric(args[4])   else 10
+out_dir           <- if(length(args) >= 5) as.character(args[5]) else "/output/simulation/"
 
 #setwd("..")
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -477,5 +488,6 @@ cat("Output directory:", out_dir, "\n")
 run_simulation(max_infections = max_infections,
                sim_length = sim_length,
                run_no = run_no,
-               out_dir = out_dir)
+               out_dir = out_dir,
+               no_states = no_states)
 

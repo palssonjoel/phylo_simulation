@@ -198,6 +198,8 @@ This gives a total of six files per simulation for a total of 60 which I need to
 This framework is seemingly able to improve MASCOT speeds, and it seems promising:
 https://peerj.com/articles/9473/#supplementary-material
 
+## 23-10-2026:
+I  want to do a final 10 year/10 states round, now witht the smoother density dependent transmission reduction. However, before I do, I will run a 10 year simulation with only the top 5 states, since MASCOT is very slow with the 10 states. Similarly to how it was done in the sampling bias paper.
 
 
 
