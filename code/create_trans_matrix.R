@@ -60,12 +60,16 @@
 #   Underlying daily trade and per-pig movement rates used to construct
 #   the matrix.
 #
+# SOURCES
+# ------- 
+# https://ec.europa.eu/eurostat/databrowser/view/apro_mt_lspig/default/table?lang=en
+#
 # ============================================================================== 
 
 library(tidyverse)
 
 trade_data <- read.csv("output/pig_stats_filtered.csv")
-herd_data <- read.csv("data/eu_herd_data/herd_sizes_eu.csv")
+herd_data <- read.csv("config/herd_sizes_eu.csv")
 
 # Convert trade data from metric tonnes to no. of heads
 # For now, use some values found online:
@@ -212,35 +216,26 @@ trade_data_filtered <- trade_data |>
 
 herd_data_filtered <- herd_data |> 
   filter(
-    geo %in% countries,
+    Geopolitical.entity..reporting. %in% countries,
     TIME_PERIOD == 2024,
-    month == "November - December",
-    animals == "Live swine, domestic species") |>   
-  select(geo, OBS_VALUE, unit, animals) |> 
-  group_by(geo) |> 
+    Month == "November - December",
+    Live.animals == "Live swine, domestic species") |> 
+  select(Geopolitical.entity..reporting., OBS_VALUE, unit, Live.animals) |> 
+  group_by(Geopolitical.entity..reporting.) |> 
   summarize(herd_size = sum(OBS_VALUE) * 1000) |> # Numbers are in 1000s of heads
-  ungroup()
+  ungroup() |> 
+  rename(geo = Geopolitical.entity..reporting.)
 
 # Merge trade and herd data
 complete_data <- trade_data_filtered |> 
-  left_join(herd_data_filtered,
-            by = join_by(exporter == geo)) |> 
-  rename(exporter_herd_size = herd_size,
-         no_exported_animals = quantity_heads) |> 
-  mutate(
-    no_exported_animals = no_exported_animals / (365 * 3), # avg. daily trade
-    
-    # Per-pig daily movement rate
-    rate_exp_to_imp = no_exported_animals / exporter_herd_size
+  left_join(
+    herd_data_filtered,
+    by = join_by(exporter == geo)
   ) |> 
-  group_by(exporter) |> 
-  mutate(
-    
-    # Relative movement probability, sums to 1
-    rel_p_exp_to_imp =
-      rate_exp_to_imp / sum(rate_exp_to_imp)
+  rename(
+    exporter_herd_size = herd_size,
+    no_exported_animals = quantity_heads
   ) |> 
-  ungroup() |> 
   drop_na(exporter_herd_size)
   
 
@@ -256,7 +251,7 @@ trade_matrix[
     complete_data$exporter,
     complete_data$importer
   )
-] <- complete_data$rel_p_exp_to_imp
+] <- complete_data$no_exported_animals
 
 # Keep countries with at least some outgoing trade
 active_countries <- countries[rowSums(trade_matrix) > 0]
