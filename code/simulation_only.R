@@ -374,7 +374,7 @@ run_simulation <- function(max_infections,
     
     host_table <- getTableHosts(trans_simulation)
     n_hosts <- nrow(host_table)
-    final_time <- max(host_table$out.time, na.rm = TRUE)
+    final_time <- max(host_table$out.time, na.rm = TRUE) 
     
     # Warn if the simulation reaches the host limit, but do not reject it
     if (n_hosts >= max_infections) {
@@ -425,6 +425,29 @@ run_simulation <- function(max_infections,
       trans_simulation,
       paste0(simulation_dir, "/nosoi_sim.rds")
     )
+    
+    # Create simulation 
+    dir.create(file.path(simulation_dir, "sim_data"))
+    
+    # Save host table which already exists
+    write.csv(host_table,
+              file.path(simulation_dir, "sim_data", "host_table_full.csv"))
+    
+    # Save summary
+    write.csv(summary(trans_simulation),
+              file.path(simulation_dir, "sim_data", "sim_summary_full.csv"))
+    
+    # Save state table
+    write.csv(getTableState(trans_simulation),
+              file.path(simulation_dir, "sim_data", "state_table_full.csv"))
+    
+    # Save dynamics table
+    write.csv(getDynamic(trans_simulation),
+              file.path(simulation_dir, "sim_data", "dyn_table_full.csv"))
+    
+    # Save cumulative table
+    write.csv(getCumulative(trans_simulation),
+              file.path(simulation_dir, "sim_data", "cumu_table_full.csv"))
     
     print("Simulation saved!")
     
