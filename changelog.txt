@@ -23,6 +23,9 @@ Author: Joel Pålsson
  and which didn't have row sums of 0. Non EU countries are grouped as Other and treated as any other 
  country in the matrix. Could consider removing.
 
+## 25-10-202:
+ - Changed transition matrix calculation. Daily rates are no longer esimated, instead it just uses the trade balance
+
 ################################################################################
 
 # Script: simulation.R
@@ -80,6 +83,7 @@ Author: Joel Pålsson
   - Removed HKY
   - Removed calculate_inf_duration 
   - Removed create_alignment
+  - Added number of states as argument of either 5 or 10, default 10
   
   
 ################################################################################
