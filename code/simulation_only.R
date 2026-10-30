@@ -129,11 +129,10 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
     
     # Density dependent suppression
     h <- 2   # sharpess of suppression. 1 = gradual, 2 = strong
-    q <- 0.01 # prop of population to use for suppression
+    q <- 0.001 # prop of population to use for suppression
     K <- q * pop
     
     # K = 1%: https://pmc.ncbi.nlm.nih.gov/articles/PMC4146608/?utm_source=chatgpt.com
-    # Even that is too much, so it is set at 0.01
     
     density_factor <- 1 / (1 + (host.count / K)^h)
     

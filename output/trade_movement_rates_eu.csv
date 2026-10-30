@@ -8,7 +8,6 @@
 "Austria","Italy",10781.8933333333,2534440
 "Austria","Latvia",112.633333333333,2534440
 "Austria","Netherlands",3525.995,2534440
-"Austria","Other",109.404,2534440
 "Austria","Serbia",108.288,2534440
 "Austria","Slovenia",19358.0416666667,2534440
 "Austria","Sweden",12,2534440
@@ -23,7 +22,6 @@
 "Belgium","Italy",123490.358333333,5375200
 "Belgium","Luxembourg",86326.5263333333,5375200
 "Belgium","Netherlands",429329.756,5375200
-"Belgium","Other",156.048,5375200
 "Belgium","Poland",5754.925,5375200
 "Belgium","Portugal",48715.2333333333,5375200
 "Belgium","Romania",3736.70833333333,5375200
@@ -44,7 +42,6 @@
 "Croatia","Lithuania",385.333333333333,873000
 "Croatia","Montenegro",873.466666666667,873000
 "Croatia","Netherlands",38097.9406666667,873000
-"Croatia","Other",43113.2166666667,873000
 "Croatia","Poland",359.733333333333,873000
 "Croatia","Romania",1153.21166666667,873000
 "Croatia","Serbia",79229.9,873000
@@ -62,7 +59,6 @@
 "Czechia","Lithuania",5.544,1421820
 "Czechia","Malta",167.78,1421820
 "Czechia","Netherlands",48779.6286666667,1421820
-"Czechia","Other",170.588,1421820
 "Czechia","Poland",71511.5726666667,1421820
 "Czechia","Portugal",69.024,1421820
 "Czechia","Romania",45252.5763333333,1421820
@@ -95,7 +91,6 @@
 "Denmark","Netherlands",1148250.54333333,11583000
 "Denmark","North Macedonia",14734.8923333333,11583000
 "Denmark","Norway",0.566666666666667,11583000
-"Denmark","Other",125237.806,11583000
 "Denmark","Poland",19923077.6216667,11583000
 "Denmark","Portugal",577.603666666667,11583000
 "Denmark","Romania",260237.579333333,11583000
@@ -115,7 +110,6 @@
 "Estonia","Romania",11.9416666666667,283550
 "Finland","Latvia",2.6,974130
 "Finland","Netherlands",1405.582,974130
-"Finland","Other",43.56,974130
 "France","Austria",208.463333333333,11714940
 "France","Belgium",501846.258666667,11714940
 "France","Bulgaria",86.098,11714940
@@ -131,7 +125,6 @@
 "France","Luxembourg",24022.282,11714940
 "France","Netherlands",36920.4426666667,11714940
 "France","North Macedonia",20.552,11714940
-"France","Other",8368.566,11714940
 "France","Poland",5070.843,11714940
 "France","Portugal",392.912,11714940
 "France","Romania",2552.64033333333,11714940
@@ -156,7 +149,6 @@
 "Germany","Lithuania",7.28,21292300
 "Germany","Luxembourg",64876.7453333333,21292300
 "Germany","Netherlands",284256.259,21292300
-"Germany","Other",76442.33,21292300
 "Germany","Poland",632542.962666667,21292300
 "Germany","Portugal",1532.65,21292300
 "Germany","Romania",842152.537666667,21292300
@@ -182,7 +174,6 @@
 "Hungary","Latvia",69.6533333333333,2802400
 "Hungary","Netherlands",229806.752333333,2802400
 "Hungary","North Macedonia",2639.83333333333,2802400
-"Hungary","Other",81834.6176666667,2802400
 "Hungary","Poland",41480.3053333333,2802400
 "Hungary","Romania",1199364.59433333,2802400
 "Hungary","Serbia",50380.1666666667,2802400
@@ -201,7 +192,6 @@
 "Ireland","Italy",412.632,1473750
 "Ireland","Lithuania",33.344,1473750
 "Ireland","Netherlands",7609.094,1473750
-"Ireland","Other",1627.504,1473750
 "Ireland","Portugal",1.656,1473750
 "Ireland","Romania",36.904,1473750
 "Ireland","Slovakia",0.02,1473750
@@ -216,7 +206,6 @@
 "Italy","Luxembourg",40.2,7820490
 "Italy","Malta",0.276,7820490
 "Italy","Netherlands",30141.272,7820490
-"Italy","Other",42.478,7820490
 "Italy","Spain",4965.28433333333,7820490
 "Latvia","Denmark",77067.5,300060
 "Latvia","Estonia",577.833333333333,300060
@@ -234,7 +223,6 @@
 "Luxembourg","Hungary",510.35,64810
 "Luxembourg","Italy",141189.475,64810
 "Luxembourg","Netherlands",30400.259,64810
-"Luxembourg","Other",3151.064,64810
 "Luxembourg","Romania",35.6586666666667,64810
 "Luxembourg","Spain",352549.741,64810
 "Malta","Italy",163.166666666667,37210
@@ -261,7 +249,6 @@
 "Netherlands","Luxembourg",272352.43,10192000
 "Netherlands","Malta",2549.73166666667,10192000
 "Netherlands","North Macedonia",1306.16,10192000
-"Netherlands","Other",7482.00966666667,10192000
 "Netherlands","Poland",238609.650333333,10192000
 "Netherlands","Portugal",16599.3363333333,10192000
 "Netherlands","Romania",656533.955666667,10192000
@@ -282,7 +269,6 @@
 "Poland","Ireland",36.4126666666667,9078250
 "Poland","Italy",16151.0916666667,9078250
 "Poland","Netherlands",76524.6643333333,9078250
-"Poland","Other",808.370666666667,9078250
 "Poland","Romania",14293.0816666667,9078250
 "Poland","Slovakia",50453.2533333333,9078250
 "Poland","Spain",163.166666666667,9078250
@@ -294,7 +280,6 @@
 "Portugal","Germany",59456.4416666667,2192680
 "Portugal","Luxembourg",285.666666666667,2192680
 "Portugal","Netherlands",3073.85666666667,2192680
-"Portugal","Other",11.028,2192680
 "Portugal","Poland",4550,2192680
 "Portugal","Romania",1080,2192680
 "Portugal","Spain",1147116.121,2192680
@@ -302,7 +287,6 @@
 "Romania","France",379.433333333333,3257500
 "Romania","Hungary",733.158333333333,3257500
 "Romania","Netherlands",18134.3663333333,3257500
-"Romania","Other",3.96666666666667,3257500
 "Serbia","Hungary",737.333333333333,2349180
 "Slovakia","Albania",14277.1833333333,412310
 "Slovakia","Austria",1125.46666666667,412310
@@ -331,7 +315,6 @@
 "Spain","Italy",138019.084333333,34565280
 "Spain","Luxembourg",113.15,34565280
 "Spain","Netherlands",45816.2796666667,34565280
-"Spain","Other",68.6773333333333,34565280
 "Spain","Poland",810.04,34565280
 "Spain","Portugal",2450512.46833333,34565280
 "Spain","Romania",1.068,34565280
@@ -354,4 +337,3 @@
 "Switzerland","Austria",58.15,1296910
 "Switzerland","Belgium",4.5,1296910
 "Switzerland","Germany",8965.55966666667,1296910
-"Switzerland","Other",3290,1296910

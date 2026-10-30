@@ -119,7 +119,7 @@ trade_data |>
 #)
 
 # Keep only relevant countries and clean dataframe
-#trade_data_filtered <- trade_data |> 
+#trade_data_eu <- trade_data |> 
 #  filter(exporter %in% countries,
 #         importer %in% countries) |> 
 #  select(-product, -value, -year, -description, -quantity_kg, -quantity, -X) |> 
@@ -133,7 +133,7 @@ trade_data |>
 # anything else is considered "other"
 
 # EU countries
-countries <- c(
+countries_eu <- c(
   "Albania",
   "Andorra",
   "Armenia",
@@ -188,24 +188,134 @@ countries <- c(
   "Other"
 )
 
-# Filter EU countries. Anything else is "other"
-trade_data_filtered <- trade_data |> 
-  mutate(
-    importer = case_when(
-      importer %in% countries ~ importer,
-      TRUE ~ "Other"
-    ),
-    exporter = case_when(
-      exporter %in% countries ~ exporter,
-      TRUE ~ "Other"
+# Top 10 and 5 countries by pig population (hardcoded - forgive me lord) 
+top_10_countries <- c("Hungary", 
+                      "Romania",
+                      "Belgium",
+                      "Italy", 
+                      "Poland",
+                      "Netherlands",
+                      "Denmark",
+                      "France",
+                      "Germany",
+                      "Spain")
+
+top_5_countries <- c("Netherlands",
+                     "Denmark",
+                     "France",
+                     "Germany",
+                     "Spain")
+
+filter_countries <- function(data, countries) {
+  filtered <- data |> 
+    mutate(
+      importer = case_when(
+        importer %in% countries ~ importer,
+        TRUE ~ "Other"
+      ),
+      exporter = case_when(
+        exporter %in% countries ~ exporter,
+        TRUE ~ "Other"
+      )
+    ) |> 
+    select(-product, -value, -year, -description, -quantity_kg, -quantity, -X) |> 
+    group_by(exporter, importer) |> 
+    summarise(
+      quantity_heads = sum(quantity_heads, na.rm = TRUE),
+      .groups = "drop"
     )
-  ) |> 
-  select(-product, -value, -year, -description, -quantity_kg, -quantity, -X) |> 
-  group_by(exporter, importer) |> 
-  summarise(
-    quantity_heads = sum(quantity_heads, na.rm = TRUE),
-    .groups = "drop"
-  )
+  
+  return(filtered)
+}
+
+merge_data <- function(trade_data, herd_data) {
+  # Merge trade and herd data. Output filtered to the countries
+  # in the trade_data.
+  
+  # Remove "Other" 
+  trade_data <- trade_data |> 
+    filter(!exporter == "Other",
+           !importer == "Other")
+  
+  complete_data <- trade_data |> 
+    left_join(
+      herd_data,
+      by = join_by(exporter == geo)
+    ) |> 
+    rename(
+      exporter_herd_size = herd_size,
+      no_exported_animals = quantity_heads
+    ) |> 
+    drop_na(exporter_herd_size)
+  
+  return(complete_data)
+}
+
+create_matrix <- function(complete_data, countries) {
+  
+  # Create empty matrix
+  trade_matrix <- matrix(0,
+                         nrow = length(countries),
+                         ncol = length(countries),
+                         dimnames = list(countries, countries))
+  
+  # Populate the matrix
+  trade_matrix[
+    cbind(
+      complete_data$exporter,
+      complete_data$importer
+    )
+  ] <- complete_data$no_exported_animals
+  
+  # Keep countries with at least some outgoing trade (only for EU)
+  active_countries <- countries[rowSums(trade_matrix) > 0]
+  
+  # Remove countries with no outgoing trade
+  trade_matrix <- trade_matrix[
+    active_countries,
+    active_countries,
+    drop = FALSE
+  ]
+  
+  # Normalize
+  trade_matrix <- trade_matrix / rowSums(trade_matrix)
+  
+  # Check matrix requirements.
+  if (!is.matrix(trade_matrix)) {
+    stop("`trade_matrix` must be a matrix.", call. = FALSE)
+  }
+  
+  if (!is.numeric(trade_matrix)) {
+    stop("`trade_matrix` must be numeric.", call. = FALSE)
+  }
+  
+  if (nrow(trade_matrix) != ncol(trade_matrix)) {
+    stop("`trade_matrix` must be square.", call. = FALSE)
+  }
+  
+  if (!identical(rownames(trade_matrix), colnames(trade_matrix))) {
+    stop("Row names and column names of `trade_matrix` must be identical.",
+         call. = FALSE)
+  }
+  
+  if (anyNA(trade_matrix)) {
+    stop("`trade_matrix` contains missing values.", call. = FALSE)
+  }
+  
+  if (any(trade_matrix < 0)) {
+    stop("`trade_matrix` contains negative values.", call. = FALSE)
+  }
+  
+  if (any(abs(rowSums(trade_matrix) - 1) > 1e-8)) {
+    stop("Row sums of `trade_matrix` must all equal 1.", call. = FALSE)
+  }
+  
+  return(trade_matrix)
+}
+
+trade_data_eu <- filter_countries(trade_data, countries_eu)
+trade_data_10 <- filter_countries(trade_data, top_10_countries)  
+trade_data_5  <- filter_countries(trade_data, top_5_countries)
 
 # Prepare relevant herd data. I'm doing some assumptions in the filtering here:
 #   - Only 2024 data is used, and only the end-of-year values. Assumption is that
@@ -216,7 +326,7 @@ trade_data_filtered <- trade_data |>
 
 herd_data_filtered <- herd_data |> 
   filter(
-    Geopolitical.entity..reporting. %in% countries,
+    Geopolitical.entity..reporting. %in% countries_eu,
     TIME_PERIOD == 2024,
     Month == "November - December",
     Live.animals == "Live swine, domestic species") |> 
@@ -226,66 +336,23 @@ herd_data_filtered <- herd_data |>
   ungroup() |> 
   rename(geo = Geopolitical.entity..reporting.)
 
-# Merge trade and herd data
-complete_data <- trade_data_filtered |> 
-  left_join(
-    herd_data_filtered,
-    by = join_by(exporter == geo)
-  ) |> 
-  rename(
-    exporter_herd_size = herd_size,
-    no_exported_animals = quantity_heads
-  ) |> 
-  drop_na(exporter_herd_size)
-  
+complete_data_eu <- merge_data(trade_data_eu, herd_data_filtered)
+complete_data_10 <- merge_data(trade_data_10, herd_data_filtered)
+complete_data_5  <- merge_data(trade_data_5,  herd_data_filtered)
 
-# Create empty matrix
-trade_matrix <- matrix(0,
-                       nrow = length(countries),
-                       ncol = length(countries),
-                       dimnames = list(countries, countries))
-
-# Populate the matrix
-trade_matrix[
-  cbind(
-    complete_data$exporter,
-    complete_data$importer
-  )
-] <- complete_data$no_exported_animals
-
-# Keep countries with at least some outgoing trade
-active_countries <- countries[rowSums(trade_matrix) > 0]
-
-# Remove countries with no outgoing trade
-trade_matrix <- trade_matrix[
-  active_countries,
-  active_countries,
-  drop = FALSE
-]
-
-# Normalize
-trade_matrix <- trade_matrix / rowSums(trade_matrix)
-
-# Check matrix requirements. SHould all be TRUE, and rowSums be 1.
-is.matrix(trade_matrix) 
-nrow(trade_matrix) == ncol(trade_matrix) 
-identical(
-  rownames(trade_matrix),
-  colnames(trade_matrix) 
-)
-rowSums(trade_matrix) 
-
-# These should be FALSE
-anyNA(trade_matrix)
-any(trade_matrix < 0)
+trade_matrix_eu <- create_matrix(complete_data_eu, countries_eu)
+trade_matrix_10 <- create_matrix(complete_data_10, top_10_countries)
+trade_matrix_5  <- create_matrix(complete_data_5,  top_5_countries)
 
 # Save
-write.csv(
-  trade_matrix,
-  "output/trade_matrix_daily_probabilities_eu.csv",
-  row.names = TRUE)
+# EU
+write.csv(trade_matrix_eu, "output/trade_matrix_eu.csv", row.names = TRUE)
+write.csv(complete_data_eu, "output/trade_movement_rates_eu.csv", row.names = FALSE)
 
-write.csv(
-  complete_data,
-  "output/trade_movement_rates_eu.csv",
-  row.names = FALSE)
+# Top 10
+write.csv(trade_matrix_10, "output/trade_matrix_top10.csv", row.names = TRUE)
+write.csv(complete_data_10, "output/trade_movement_rates_top10.csv", row.names = FALSE)
+
+# Top 5
+write.csv(trade_matrix_5, "output/trade_matrix_top5.csv", row.names = TRUE)
+write.csv(complete_data_5, "output/trade_movement_rates_top5.csv",row.names = FALSE)
