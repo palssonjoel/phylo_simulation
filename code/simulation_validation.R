@@ -43,6 +43,8 @@ library(data.table)
 
 #sim <- readRDS(paste0(path, "/nosoi_sim.rds"))
 
+#sim <- readRDS("output/simulation/1/nosoi_sim.rds")
+
 #host_table <- getTableHosts(sim)
 #state_table <- getTableState(sim)
 #dynamics_table <- getDynamic(sim)
@@ -67,6 +69,17 @@ library(data.table)
 #  group_by(state, t) |> 
 #  ggplot(aes(t, Count, color=state)) +
 #  geom_path(linewidth = 1) +
+#  labs(
+#    title = "Epidemic dynamics",
+#    y = "No. Active hosts",
+#    x = "time"
+#  ) 
+
+#dynamics_table |> 
+#  group_by(state, t) |> 
+#  ggplot(aes(t, Count)) +
+#  geom_path(linewidth = 1) +
+#  facet_wrap(~ state) +
 #  labs(
 #    title = "Epidemic dynamics",
 #    y = "No. Active hosts",
@@ -328,5 +341,4 @@ summary_table <- build_summary_table(
 all_data <- extract_data(simulation_dirs)
 create_dyn_plot(all_data, out_dir)
 #create_cumu_plot(all_data, out_dir)
-
 

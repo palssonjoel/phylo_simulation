@@ -344,6 +344,48 @@ trade_matrix_eu <- create_matrix(complete_data_eu, countries_eu)
 trade_matrix_10 <- create_matrix(complete_data_10, top_10_countries)
 trade_matrix_5  <- create_matrix(complete_data_5,  top_5_countries)
 
+# calulate daily movement probabilities (pMove) based on yearly trade / 365.25
+move_probs_eu <- complete_data_eu |> 
+  summarize(.by = exporter,
+            yearly_export = sum(no_exported_animals),
+            daily_export = yearly_export / 365.25, 
+            exporter_herd_size = unique(exporter_herd_size),
+            individual_exp_odds = daily_export / exporter_herd_size) 
+
+move_probs_10 <- complete_data_10 |> 
+  summarize(.by = exporter,
+            yearly_export = sum(no_exported_animals),
+            daily_export = yearly_export / 365.25, 
+            exporter_herd_size = unique(exporter_herd_size),
+            individual_exp_odds = daily_export / exporter_herd_size) 
+
+move_probs_5 <- complete_data_5 |> 
+  summarize(.by = exporter,
+            yearly_export = sum(no_exported_animals),
+            daily_export = yearly_export / 365.25, 
+            exporter_herd_size = unique(exporter_herd_size),
+            individual_exp_odds = daily_export / exporter_herd_size) 
+
+# Calculate the difference in movement probabilities when calculated on whole EU,
+# top 10, and top 5
+diff <- move_probs_eu |>
+  select(exporter, individual_exp_odds) |>
+  left_join(
+    move_probs_10 |> select(exporter, p_exp_internal_10 = individual_exp_odds),
+    by = "exporter"
+  ) |>
+  left_join(
+    move_probs_5 |> select(exporter, p_exp_internal_5 = individual_exp_odds),
+    by = "exporter"
+  ) |> 
+  rename(exp_odds_eu = individual_exp_odds) |> 
+  mutate(
+    p_external_10 = exp_odds_eu - p_exp_internal_10,
+    p_external_5 = exp_odds_eu - p_exp_internal_5,
+  ) |> 
+  filter(!is.na(p_exp_internal_10))
+
+
 # Save
 # EU
 write.csv(trade_matrix_eu, "output/trade_matrix_eu.csv", row.names = TRUE)
@@ -356,3 +398,6 @@ write.csv(complete_data_10, "output/trade_movement_rates_top10.csv", row.names =
 # Top 5
 write.csv(trade_matrix_5, "output/trade_matrix_top5.csv", row.names = TRUE)
 write.csv(complete_data_5, "output/trade_movement_rates_top5.csv",row.names = FALSE)
+
+# Internal vs external movement rates
+write.csv(diff, "output/move_odds.csv")

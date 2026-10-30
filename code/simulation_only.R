@@ -26,7 +26,7 @@ library(logr)
 library(Biostrings)
 #library(gridExtra)
 
-run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_dir, sim_length) {
+run_nosoi <- function(transition_matrix, max_infections, sim_length, move_odds, out_dir) {
   
   # Deme pig population stats for density dependence 
   pop_stats <- read.csv("../output/trade_movement_rates_eu.csv") |> 
@@ -48,9 +48,19 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
   #              be set to e.g. seasionality. 
   # 
   
-  # Beta distribution
-  p_move_func <- function(t) {
-    return(rbeta(1, shape1 = 1, shape2 = 99))
+  p_move_func <- function(t, current.in) {
+    if (current.in == "Belgium") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Denmark") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "France") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Germany") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Hungary") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Italy") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Netherlands") p_odds <- move_odds$p_internal[move_odds$exporter==current.in] 
+    if (current.in == "Poland") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Romania") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    if (current.in == "Spain") p_odds <- move_odds$p_internal[move_odds$exporter==current.in]
+    
+    return(p_odds)
   }
   
   # ASSUMPTION: For now, I will assume that it is the same for all countries.
@@ -128,7 +138,7 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
     #}
     
     # Density dependent suppression
-    h <- 2   # sharpess of suppression. 1 = gradual, 2 = strong
+    h <- 1   # sharpess of suppression. 1 = gradual, 2 = strong
     q <- 0.001 # prop of population to use for suppression
     K <- q * pop
     
@@ -141,11 +151,31 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
     return(p_trans)
   }
   
-  p_exit_func <- function(t, t_incubation) {
-    if (t < t_incubation) { return(0) }
+  p_exit_func <- function(t, current.in, t_incubation) {
+    if (current.in == "Belgium") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Denmark") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "France") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Germany") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Hungary") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Italy") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Netherlands") p_odds <- move_odds$p_external[move_odds$exporter==current.in] 
+    if (current.in == "Poland") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Romania") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    if (current.in == "Spain") p_odds <- move_odds$p_external[move_odds$exporter==current.in]
+    
+    if (t < t_incubation) { 
+      # During incubation, pigs can only be removed by being transported outside the
+      # simulation. 
+      
+      return(p_odds) }
     else {
-      return(1/5)  # ≈ 0.20/day → mean ~5 days post-incubation illness
+      # base rate = 0.20/day → mean ~5 days post-incubation illness
       # supported by: https://pmc.ncbi.nlm.nih.gov/articles/PMC4146608/#s3
+      # Then add country specific odds of moving outside the simulation
+      
+      p_exit <- 1 - (1 - (1/5)) * (1 - p_odds)
+      #p_exit <- 1/5
+      return(p_exit)  
     }
   }
   
@@ -201,7 +231,7 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
   #    y = "Frequency"
   #  ) +
   #  coord_cartesian(xlim = c(0, 0.1)) +
-   # theme_minimal()
+  #  theme_minimal()
   
   #combined_plot <- grid.arrange(
   #  incub_plot,
@@ -240,12 +270,12 @@ run_nosoi <- function(transition_matrix, max_infections, simulation_time, out_di
                          pExit = p_exit_func,
                          param.pExit=list(t_incubation=t_incub_func),
                          timeDep.pExit=FALSE,
-                         diff.pExit=FALSE,
+                         diff.pExit=TRUE,
                          
                          pMove = p_move_func,
                          param.pMove=NA,
                          timeDep.pMove=FALSE,
-                         diff.pMove=FALSE,
+                         diff.pMove=TRUE,
                          
                          nContact=n_contact_func,
                          param.nContact=NA,
@@ -287,6 +317,11 @@ run_simulation <- function(max_infections,
       read.csv("../output/trade_matrix_top10.csv",
                row.names = 1,
                check.names = FALSE))
+    
+    move_odds <- read.csv("../output/move_odds.csv") |> 
+      select(exporter, p_exp_internal_10, p_external_10) |> 
+      dplyr::rename(p_internal = p_exp_internal_10,
+             p_external = p_external_10)
   }
   
   if(no_states == 5) {
@@ -294,6 +329,12 @@ run_simulation <- function(max_infections,
       read.csv("../output/trade_matrix_top5.csv",
                row.names = 1,
                check.names = FALSE))
+    
+    move_odds <- read.csv("../output/move_odds.csv") |> 
+      select(exporter, p_exp_internal_5, p_external_5) |> 
+      dplyr::rename(p_internal = p_exp_internal_5,
+             p_external = p_external_5) |> 
+      filter(!is.na(p_internal))
   }
   
   
@@ -346,6 +387,7 @@ run_simulation <- function(max_infections,
         transition_matrix,
         max_infections = max_infections,
         sim_length = sim_length,
+        move_odds = move_odds,
         out_dir = simulation_dir
       )
       
@@ -425,28 +467,28 @@ run_simulation <- function(max_infections,
       paste0(simulation_dir, "/nosoi_sim.rds")
     )
     
-    # Create simulation 
-    dir.create(file.path(simulation_dir, "sim_data"))
+    # Create simulation dir and save data
+    sim_data_dir <- file.path(simulation_dir, "sim_data")
+    dir.create(sim_data_dir, showWarnings = FALSE)
     
-    # Save host table which already exists
-    write.csv(host_table,
-              file.path(simulation_dir, "sim_data", "host_table_full.csv"))
+    save_table <- function(expr, file) {
+      tryCatch(
+        {
+          write.csv(expr, file.path(sim_data_dir, file), row.names = FALSE)
+        },
+        error = function(e) {
+          warning("Failed to save ", file, ": ", conditionMessage(e), call. = FALSE)
+        }
+      )
+    }
     
-    # Save summary
-    write.csv(summary(trans_simulation),
-              file.path(simulation_dir, "sim_data", "sim_summary_full.csv"))
+    save_table(host_table,                    "host_table_full.csv")
+    save_table(getTableState(trans_simulation), "state_table_full.csv")
+    save_table(getDynamic(trans_simulation),    "dyn_table_full.csv")
+    save_table(getCumulative(trans_simulation), "cumu_table_full.csv")
     
-    # Save state table
-    write.csv(getTableState(trans_simulation),
-              file.path(simulation_dir, "sim_data", "state_table_full.csv"))
-    
-    # Save dynamics table
-    write.csv(getDynamic(trans_simulation),
-              file.path(simulation_dir, "sim_data", "dyn_table_full.csv"))
-    
-    # Save cumulative table
-    write.csv(getCumulative(trans_simulation),
-              file.path(simulation_dir, "sim_data", "cumu_table_full.csv"))
+    # Summary is a list, save as R object rather than a CSV
+    saveRDS(summary(trans_simulation), file.path(sim_data_dir, "sim_summary_full.rds"))
     
     print("Simulation saved!")
     
@@ -504,7 +546,6 @@ out_dir           <- if(length(args) >= 5) as.character(args[5]) else "/output/s
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 out_dir <- normalizePath(out_dir, mustWork = TRUE)
 
-cat("Working directory:", getwd(), "\n")
 cat("Output directory:", out_dir, "\n")
 
 run_simulation(max_infections = max_infections,
