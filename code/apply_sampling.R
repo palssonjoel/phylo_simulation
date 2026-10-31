@@ -160,7 +160,7 @@ full_sim <- tryCatch({
 )
 
 cat("Loading simulation...")  
-readRDS(file.path(sim_dir, "/nosoi_sim.rds"))
+sim <- readRDS(file.path(sim_dir, "/nosoi_sim.rds"))
 cat(paste0("Simulation loaded from dir: ", sim_dir))
 
-run_simulation_pipeline(test_sim, n_draws = 2, out_dir)
+run_simulation_pipeline(sim, n_draws = 2, out_dir)
