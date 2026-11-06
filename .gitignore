@@ -5,6 +5,8 @@ output/simulation_5y_dens
 output/sim_5y_10states
 output/sim_10y_10states
 /output/
+output/simulation_TEST
+output/figures
 
 # Files
 .Rhistory

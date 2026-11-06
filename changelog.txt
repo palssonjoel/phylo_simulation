@@ -25,6 +25,10 @@ Author: Joel Pålsson
 
 ## 25-10-202:
  - Changed transition matrix calculation. Daily rates are no longer esimated, instead it just uses the trade balance
+ 
+## 30-10-2026:
+ - Script now creates three matrices: complete EU, 10 state only, 5 state only
+ - Added pMove difference table
 
 ################################################################################
 
@@ -85,7 +89,12 @@ Author: Joel Pålsson
   - Removed create_alignment
   - Added number of states as argument of either 5 or 10, default 10
   
-  
+## 30-10-2026:
+ - Updated pMove and pExit to be state-dependent. 
+ - pExit now includes movement outside the simulation. 
+ - Density dependence threshold set to 0.01.
+
+
 ################################################################################
 
 # Script: reduce_trans_tree.R
