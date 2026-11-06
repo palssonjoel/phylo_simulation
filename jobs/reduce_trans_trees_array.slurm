@@ -1,9 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=reduced_tree_5y
+#SBATCH --job-name=reduced_tree_10y
 #SBATCH --partition=project
-#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_5y_10states/reduced_tree_%A_%a.out
-#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_5y_10states/reduced_tree_%A_%a.err
-#SBATCH --time=72:00:00
+#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10states/reduced_tree_%A_%a.out
+#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10states/reduced_tree_%A_%a.err
+#SBATCH --time=24:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=72G
@@ -12,7 +12,7 @@
 set -e
 
 PROJECT_DIR="/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean"
-SIM_DIR="${PROJECT_DIR}/output/sim_5y_10states"
+SIM_DIR="${PROJECT_DIR}/output/sim_10y_10states"
 
 source /dpssi/data/Tools/Conda/latest/etc/profile.d/conda.sh
 conda activate R
