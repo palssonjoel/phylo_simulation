@@ -222,13 +222,13 @@ fullsample_geography <- ggplot(host_table,
 combined_plot <- (fullsample_time_hist + subsample_time_hist) / 
                  (fullsample_geography + subsample_geography)
 
-ggsave(
-  filename = "output/figures/full_vs_sub_sim_plot.pdf",
-  plot = combined_plot,
-  width = 12,
-  height = 10,
-  units = "in"
-)
+#ggsave(
+#  filename = "output/figures/full_vs_sub_sim_plot.pdf",
+#  plot = combined_plot,
+#  width = 12,
+#  height = 10,
+#  units = "in"
+#)
 
 
 
