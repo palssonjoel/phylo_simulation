@@ -140,8 +140,8 @@ run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
   
   #union_tree$edge.length <- union_tree$edge.length * (4e-3 / 365.25)  # days -> subs/site
   ape::write.tree(union_tree, file.path(out_dir, "reduced_tree.nwk"))
-  saveRDS(sample_table, file.path(out_dir, "sample_table.rds"))
-  saveRDS(sim_sub, file.path(out_dir, "subsampled_nosoi_sim.rds"))
+  saveRDS(sample_table, file.path(out_dir, "reduced_host_table.rds"))
+  saveRDS(sim_sub, file.path(out_dir, "reduced_nosoi_sim.rds"))
 }
 
 # Arguments (positional with defaults, no checks)

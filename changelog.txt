@@ -101,6 +101,14 @@ Author: Joel Pålsson
 ## 05-10-2026:
   - Script created: Generates a reduced transmission tree from a nosoi simulation output
   
+# Script: apply_sampling.R (formerly "reduce_trans_tree.R")
+## 10-11-2026:
+  - Reverted back to random reduced tree construction, as opposed to the sampling-based approach.
+  - Output name changes: 
+     1. union_tree.nwk changed to reduced_tree.nw
+     2. sample_table.rds changed to reduced_host_table.rds
+     3. subsampled_nosoi_sim.rds changed to reduced_nosoi_sim.rds
+  
 ################################################################################
 
 # Script: update_fasta_headers.R

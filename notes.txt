@@ -201,9 +201,10 @@ https://peerj.com/articles/9473/#supplementary-material
 ## 23-10-2026:
 I  want to do a final 10 year/10 states round, now witht the smoother density dependent transmission reduction. However, before I do, I will run a 10 year simulation with only the top 5 states, since MASCOT is very slow with the 10 states. Similarly to how it was done in the sampling bias paper.
 
-## 30-10-2026:
+## 10-11-2026:
+After discussion with Anders, I have reverted the reduced tree construction to once again sample randomly from the whole simulation, instead of the sampling-based approach I implemented previously. The code is still called "apply_sampling.R", which probably should be changed to a better name.
 
-
+I will run this and the sequence evolution part of the pipeline again, but this change effectively makes the "split_seqs" part of the pipeline redundant. Instead, I will sample from the reduced simulation.
 
 
 
