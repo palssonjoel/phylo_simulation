@@ -67,7 +67,7 @@ out_dir               <- if(length(args) >= 3) as.character(args[3])
 
 
 alignment <- read.fasta(alignment_path)
-sample_table <- readRDS(sample_table_path)
+sample_table <- read.csv(sample_table_path)
 sample_table$category <- paste0(sample_table$scheme, "_", 
                                 sample_table$n, "_", 
                                 sample_table$draw)
