@@ -76,7 +76,7 @@ for (scheme in schemes) {
     set.seed(seed)
     
     hosts <- sample_scheme(
-      reduced_host_table,
+      host_table=reduced_host_table,
       scheme = scheme
     )
     
