@@ -123,7 +123,7 @@ run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
     if (!length(new)) break
     keep <- c(keep, new); frontier <- new
   }
-  
+
   # 2-3. filter host table and state table to the same IDs
   sim_sub <- sim
   sim_sub$host.info.A$table.hosts <- sim$host.info.A$table.hosts[hosts.ID %chin% keep]
@@ -139,9 +139,9 @@ run_simulation_pipeline <- function(sim, n_draws = 2, out_dir) {
   stopifnot(ape::Ntip(union_tree) == length(union_ids))
   
   #union_tree$edge.length <- union_tree$edge.length * (4e-3 / 365.25)  # days -> subs/site
-  ape::write.tree(union_tree, file.path(out_dir, "reduced_tree.nwk"))
-  saveRDS(sample_table, file.path(out_dir, "reduced_host_table.rds"))
-  saveRDS(sim_sub, file.path(out_dir, "reduced_nosoi_sim.rds"))
+  #ape::write.tree(union_tree, file.path(out_dir, "reduced_tree.nwk"))
+  #saveRDS(sample_table, file.path(out_dir, "reduced_host_table.rds"))
+  #saveRDS(sim_sub, file.path(out_dir, "reduced_nosoi_sim.rds"))
 }
 
 # Arguments (positional with defaults, no checks)
@@ -230,5 +230,25 @@ combined_plot <- (fullsample_time_hist + subsample_time_hist) /
 #  units = "in"
 #)
 
+########################
+run_simulation_pipeline(nosoi_sim)
 
+# Build the tree from the reduced simulation
+tree <- getTransmissionTree(reduced_nosoi_sim)
+
+cat("Tips:", ape::Ntip(phy), "\n")
+cat("Internal nodes:", phy$Nnode, "\n")
+
+tree_data <- tidytree::as_tibble(phy)
+
+tip_id <- tree_data |>
+  dplyr::filter(label == "H-76098") |>
+  dplyr::pull(node)
+
+parent_id <- tree_data |>
+  dplyr::filter(node == tip_id) |>
+  dplyr::pull(parent)
+
+tree_data |>
+  dplyr::filter(node == parent_id)
 
