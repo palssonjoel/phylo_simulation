@@ -62,7 +62,7 @@ out_dir <- normalizePath(out_dir, mustWork = TRUE)
 cat("Working directory:", getwd(), "\n")
 cat("Output directory:", out_dir, "\n")
 
-reduced_host_table <- readRDS(file.path(sim_dir, "reduced_host_table.RDS"))
+reduced_host_table <- readRDS(file.path(sim_dir, "reduced_host_table.rds"))
 
 draws <- 2
 drawn_hosts <- list()
