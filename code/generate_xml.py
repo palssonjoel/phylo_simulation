@@ -52,6 +52,17 @@ def generate_xml(fasta_file: Path, xml_file: Path, out_dir: Path) -> None:
     if old_name not in new_name and old_name in xml:
         raise ValueError("old partition name still present")
 
+    # Drop the mutation-rate operator when the rate is fixed
+    # An operator acting on a parameter outside <state> desynchronises the likelihood cache
+    state = re.search(r'<state\b.*?</state>', xml, re.S).group(0)
+    if 'id="mutationRate.' not in state:
+        xml, k = re.subn(r'\s*<operator id="mutationRateScaler\.[^"]*".*?</operator>',
+                         '', xml, flags=re.S)
+        if k != 1:
+            raise ValueError(f"expected 1 mutationRateScaler block, found {k}")
+        if 'mutationRateScaler' in xml or re.search(r'idref="mutationRate\.', xml):
+            raise ValueError("mutationRate operator or reference left behind")
+
     Path(out_dir).write_text(xml)
     print(f"{out_dir}: {len(names)} taxa, {len(set(locs))} locations")
 
