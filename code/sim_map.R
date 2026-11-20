@@ -207,16 +207,16 @@ p_5_red <- create_plot(moves_5_red, dyn_table_5_red, sim_size = 5)
 p_5_red
 
 # Save
-ggsave("output/figures/sim_dynamics_10.pdf",
+ggsave("output/figures/sim_dynamics_10.psd",
        plot = p_10)
 
-ggsave("output/figures/sim_dynamics_5.pdf",
+ggsave("output/figures/sim_dynamics_5.psd",
        plot = p_5)
 
-ggsave("output/figures/sim_dynamics_10_reduced.pdf",
+ggsave("output/figures/sim_dynamics_10_reduced.psd",
        plot = p_10_red)
 
-ggsave("output/figures/sim_dynamics_5_reduced.pdf",
+ggsave("output/figures/sim_dynamics_5_reduced.psd",
        plot = p_5_red)
 
 #rm(p_10)
