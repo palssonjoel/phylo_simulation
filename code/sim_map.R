@@ -18,20 +18,33 @@ calc_moves <- function(state_table) {
   return(moves)
 }
 
-create_plot <- function(moves, dyn_table_full) {
-  coords <- tibble::tribble(
-    ~country,      ~lon,  ~lat,
-    "Belgium",      4.5,  50.6,
-    "Denmark",      9.5,  56.0,
-    "France",       2.5,  46.6,
-    "Germany",     10.4,  51.1,
-    "Hungary",     19.5,  47.2,
-    "Italy",       12.5,  42.8,
-    "Netherlands",  5.3,  52.2,
-    "Poland",      19.1,  52.1,
-    "Romania",     24.9,  45.9,
-    "Spain",       -3.7,  40.2
-  )
+create_plot <- function(moves, dyn_table_full, sim_size) {
+  
+  if(sim_size == 10) {
+    coords <- tibble::tribble(
+      ~country,      ~lon,  ~lat,
+      "Belgium",      4.5,  50.6,
+      "Denmark",      9.5,  56.0,
+      "France",       2.5,  46.6,
+      "Germany",     10.4,  51.1,
+      "Hungary",     19.5,  47.2,
+      "Italy",       12.5,  42.8,
+      "Netherlands",  5.3,  52.2,
+      "Poland",      19.1,  52.1,
+      "Romania",     24.9,  45.9,
+      "Spain",       -3.7,  40.2
+    ) 
+  } 
+  if(sim_size == 5) {
+    coords <- tibble::tribble(
+      ~country,      ~lon,  ~lat,
+      "Denmark",      9.5,  56.0,
+      "France",       2.5,  46.6,
+      "Germany",     10.4,  51.1,
+      "Netherlands",  5.3,  52.2,
+      "Spain",       -3.7,  40.2
+    )
+  }
   
   arrows <- moves |>
     dplyr::left_join(coords, by = c("from" = "country")) |>
@@ -103,7 +116,7 @@ create_plot <- function(moves, dyn_table_full) {
       name = "Moves",
       range = c(0.15, 1.2),
       trans = "sqrt",
-      limits = c(0, 30000)
+      limits = move_limits
     ) +
     coord_sf(xlim = c(-10, 30), ylim = c(35, 60)) +
     theme_minimal() +
@@ -146,7 +159,6 @@ create_plot <- function(moves, dyn_table_full) {
         linewidth = 0.3
       ),
       plot.title = element_text(
-        face = "bold",
         size = 12
       )
     )
@@ -160,20 +172,39 @@ state_table_5  <- read_csv("output/simulation/sim_10y_5s/1/sim_data/state_table_
 dyn_table_full_10 <- read_csv("output/simulation/sim_10y_10s/1/sim_data/dyn_table_full.csv")
 dyn_table_full_5  <- read_csv("output/simulation/sim_10y_5s/1/sim_data/dyn_table_full.csv")
 
+# Test the reduced simulation
+sim_5_red <- readRDS("output/simulation/sim_10y_5s/1/reduced_nosoi_sim.rds")
+dyn_table_5_red <- nosoi::getDynamic(sim_5_red)
+state_table_5_red <-  nosoi::getTableState(sim_5_red)
+
+sim_10_red <- readRDS("output/simulation/sim_10y_10s/1/reduced_nosoi_sim.rds")
+dyn_table_10_red <- nosoi::getDynamic(sim_10_red)
+state_table_10_red <-  nosoi::getTableState(sim_10_red)
+
 # Calculate movement between states
 moves_10 <- calc_moves(state_table_10)
 moves_5 <- calc_moves(state_table_5)
+
+moves_10_red <- calc_moves(state_table_10_red)
+moves_5_red <- calc_moves(state_table_5_red)
 
 # Remove unnecessary data to save memory
 rm(state_table_10)
 rm(state_table_5)
 
 # Generate plots
-p_10 <- create_plot(moves_10, dyn_table_full_10)
+p_10 <- create_plot(moves_10, dyn_table_full_10,  sim_size = 10)
 p_10
 
-p_5 <- create_plot(moves_5, dyn_table_full_5)
+p_5 <- create_plot(moves_5, dyn_table_full_5,  sim_size = 5)
 p_5
+
+# Reduced sims
+p_10_red <- create_plot(moves_10_red, dyn_table_10_red, sim_size = 10)
+p_10_red
+
+p_5_red <- create_plot(moves_5_red, dyn_table_5_red, sim_size = 5)
+p_5_red
 
 # Save
 ggsave("output/figures/sim_dynamics_10.pdf",
@@ -181,5 +212,11 @@ ggsave("output/figures/sim_dynamics_10.pdf",
 
 ggsave("output/figures/sim_dynamics_5.pdf",
        plot = p_5)
+
+ggsave("output/figures/sim_dynamics_10_reduced.pdf",
+       plot = p_10_red)
+
+ggsave("output/figures/sim_dynamics_5_reduced.pdf",
+       plot = p_5_red)
 
 #rm(p_10)
