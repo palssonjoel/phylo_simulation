@@ -17,14 +17,6 @@
 #
 # ============================================================================== 
 
-
-# Validation should occur on two leves:
-# Within each simulation, and across all simulations
-
-# Tests to do:
-# - Root-to-tree regression
-# - Compare R0
-
 library(ggplot2)
 library(dplyr)
 library(nosoi)

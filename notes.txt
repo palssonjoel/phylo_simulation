@@ -207,6 +207,14 @@ After discussion with Anders, I have reverted the reduced tree construction to o
 I will run this and the sequence evolution part of the pipeline again, but this change effectively makes the "split_seqs" part of the pipeline redundant. Instead, I will sample from the reduced simulation.
 
 
+## 19-11-2026:
+I'm worried that using my 0.001 transmission reduction is too low. Across a 16,000,000 cumulative host simulation, only 08,696 movements between states occur. I suppose that I am most concerned with dynamics, not numbers, so as long as transmission dynamics are maintained, then I should be fine. Numbers are low, but since the movement probabilities are based on trade, not transmission rates, dynamics should be retained. Additionally, my sampling ensures that all states are represented in the sampling. Points of defense:
 
+ - Interested mainly in dynamics
+ - Computational necessity
+ - Out of all, only 150 hosts are sampled across 10 years and all states are represented.
+ 
+I may be overthinking. If I had more time, I would run a 0.01 or 0.1 reduction simulation and compare dynamics, but I think what I need to do is proceed with what I have. I've already started running MASCOT, and redoing the simulation would probably loose me at least two weeks. 
 
+I'll just chaulk it down as a limitation.
 
