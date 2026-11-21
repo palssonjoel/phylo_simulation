@@ -113,7 +113,7 @@ create_plot <- function(moves, dyn_table_full, sim_size) {
       limits = move_limits
     ) +
     scale_linewidth_continuous(
-      name = "Moves",
+      name = "Moevements",
       range = c(0.15, 1.2),
       trans = "sqrt",
       limits = move_limits
@@ -121,7 +121,8 @@ create_plot <- function(moves, dyn_table_full, sim_size) {
     coord_sf(xlim = c(-10, 30), ylim = c(35, 60)) +
     theme_minimal() +
     labs(title = "A: Movement of infected pigs",
-         x = NULL, y = NULL)
+         x = NULL, y = NULL) +
+    theme(axis.text.x = element_text(size = 10))
   
   p_dyn <- dyn_table_full |>
     ggplot(aes(t, Count, colour = state)) +

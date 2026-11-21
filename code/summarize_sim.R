@@ -113,26 +113,29 @@ summarize_sims <- function(data, vars, conf = 0.95) {
       ci_lower = mean - t_crit * se,
       ci_upper = mean + t_crit * se
     ) %>%
-    select(variable, mean, sd, se, ci_lower, ci_upper, n_sim)
+    select(variable, mean, sd, se, ci_lower, ci_upper)
 }
 
-sim_root_10 <- file.path("output/simulation/sim_10y_10s/")
-dirs <- list.dirs(path = sim_root_5, recursive = FALSE)
-sim_stats_10 <- extract_data(dirs, sim_type = "reduced")
-write.csv(sim_stats_10, "output/summary_stats/all_sim_stats_10states.csv")
+roots <- c("10" = "output/simulation/sim_10y_10s/",
+           "5"  = "output/simulation/sim_10y_5s/")
 
-sim_root_5  <- file.path("output/simulation/sim_10y_5s/")
-dirs <- list.dirs(path = sim_root_5, recursive = FALSE)
-sim_stats_5 <- extract_data(dirs, sim_type = "reduced")
-write.csv(sim_stats_5, "output/summary_stats/all_sim_stats_5states.csv")
+results <- list()
+for (k in names(roots)) {
+  dirs <- list.dirs(roots[[k]], recursive = FALSE)
+  for (type in c("full", "reduced")) {
+    stats <- extract_data(dirs, sim_type = type)          # errors stop the loop here
+    summ  <- summarize_sims(stats, c("cumulative", "n", "R0_mean"))
+    stopifnot(nrow(stats) == 10)                          # sanity check on sim count
+    write.csv(stats, sprintf("output/summary_stats/%s_sim_stats_%sstates.csv", type, k), row.names = FALSE)
+    write.csv(summ,  sprintf("output/summary_stats/%s_%sstate_summary.csv",   type, k), row.names = FALSE)
+    results[[paste(k, type, sep = "_")]] <- summ |> dplyr::mutate(sim = type, states = k)
+  }
+}
 
-# Summary stats
-sim_summary <- summarize_sims(sim_stats_10, c("cumulative", "n", "R0_mean"))
-sim_summary
-write.csv(sim_summary, "output/summary_stats/10state_summary.csv")
+combined_all <- dplyr::bind_rows(results)
+combined_all
 
-sim_summary <- summarize_sims(sim_stats_5, c("cumulative", "n", "R0_mean"))
-sim_summary
-write.csv(sim_summary, "output/summary_stats/5state_summary.csv")
+
+
 
 
