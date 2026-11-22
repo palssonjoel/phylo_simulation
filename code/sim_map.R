@@ -5,20 +5,30 @@ library(sf)
 library(rnaturalearth)
 library(nosoi)
 library(patchwork)
+library(purrr)
 
 calc_moves <- function(state_table) {
-  moves <- state_table |>
+  state_table |>
     dplyr::arrange(hosts.ID, time.from) |>
     dplyr::group_by(hosts.ID) |>
     dplyr::mutate(from = state, to = dplyr::lead(state)) |>
     dplyr::ungroup() |>
     dplyr::filter(!is.na(to), from != to) |>
-    dplyr::count(from, to, name = "n_moves")
-  
-  return(moves)
+    dplyr::count(from, to, name = "n_moves") |>
+    dplyr::mutate(
+      n_total    = sum(n_moves),                  # N, for the caption
+      pct_moves  = 100 * n_moves / n_total        # share of all movements
+    ) |>
+    dplyr::group_by(from) |>
+    dplyr::mutate(pct_origin = 100 * n_moves / sum(n_moves)) |>  # share within origin
+    dplyr::ungroup()
 }
 
-create_plot <- function(moves, dyn_table_full, sim_size) {
+create_plot <- function(moves, dyn_table_full, sim_size, normalise = c("total", "origin")) {
+    
+  # normalise = total -> each routes percentage is relative to the total movements
+  # normalise = origin -> each routes percentage is relative to the movements from its origin country
+  normalise <- match.arg(normalise)
   
   if(sim_size == 10) {
     coords <- tibble::tribble(
@@ -50,29 +60,19 @@ create_plot <- function(moves, dyn_table_full, sim_size) {
     dplyr::left_join(coords, by = c("from" = "country")) |>
     dplyr::rename(x = lon, y = lat) |>
     dplyr::left_join(coords, by = c("to" = "country")) |>
-    dplyr::rename(xend = lon, yend = lat) |> 
-    mutate(
-      tot_moves = sum(n_moves),
-      rel_moves = n_moves / tot_moves
-    ) |> 
-    group_by(from) |>
-    mutate(total_moves = sum(n_moves)) |> 
-    dplyr::ungroup() #|> 
-  #mutate(
-  #  from = forcats::fct_reorder(from, total_moves, .fun = first)
-  #) uncomment to order by total number of moves for each country, otherwise alphabetic
+    dplyr::rename(xend = lon, yend = lat) |>
+    dplyr::mutate(pct = if (normalise == "total") pct_moves else pct_origin)
   
-  arrows_to_dk <- arrows |> 
-    filter(to == "Denmark")
-  
-  arrows_from_dk <- arrows |> 
-    filter(from == "Denmark")
+  n_total <- unique(arrows$n_total)
   
   europe <- rnaturalearth::ne_countries(scale = "medium", returnclass = "sf") |>
     dplyr::mutate(simulated = name %in% coords$country)
   
-  # Get absolute range so faceted plot shares one scale
-  move_limits <- range(arrows$n_moves, na.rm = TRUE)
+  # Shared scale across facets, now in percent
+  pct_limits <- range(arrows$pct, na.rm = TRUE)
+  
+  legend_name <- if (normalise == "total") "% of all\nmovements" else "% of origin's\nmovements"
+  caption_txt <- sprintf("Total movements = %s", format(n_total, big.mark = ","))
   
   p_map <- ggplot() +
     geom_sf(data = europe, aes(fill = simulated),
@@ -81,52 +81,44 @@ create_plot <- function(moves, dyn_table_full, sim_size) {
                       guide = "none") +
     geom_curve(
       data = arrows,
-      aes(
-        x = x, y = y,
-        xend = xend, yend = yend,
-        colour = n_moves,
-        linewidth = n_moves
-      ),
+      aes(x = x, y = y, xend = xend, yend = yend,
+          colour = pct, linewidth = pct),
       curvature = 0.15,
       angle = 90,
       ncp = 20,
-      arrow = arrow(
-        length = unit(0.12, "cm"),
-        type = "closed"
-      ),
+      arrow = arrow(length = unit(0.12, "cm"), type = "closed"),
       lineend = "butt",
       linejoin = "mitre"
     ) +
-    geom_point(data = coords, aes(lon, lat), size = 1.5) +
-    facet_wrap(~from,
-               nrow = 2) +
+    geom_point(data = coords, aes(lon, lat), size = 0.5) +
+    facet_wrap(~from, nrow = 2) +
     scale_colour_gradientn(
-      name = "Movements",
-      colours = c(
-        "#313695",
-        "#4575B4",
-        "#74ADD1",
-        "#FDAE61",
-        "#D73027",
-        "#7F0000"
-      ),
-      limits = move_limits
+      name = legend_name,
+      colours = c("#313695", "#4575B4", "#74ADD1", "#FDAE61", "#D73027", "#7F0000"),
+      limits = pct_limits,
+      labels = function(x) paste0(x, "%")
     ) +
     scale_linewidth_continuous(
-      name = "Moevements",
+      name = legend_name,
       range = c(0.15, 1.2),
       trans = "sqrt",
-      limits = move_limits
+      limits = pct_limits,
+      labels = function(x) paste0(x, "%")
     ) +
+    scale_x_continuous(breaks = c(-10, 10, 30)) + 
+    scale_y_continuous(breaks = c(40, 50, 60)) +
     coord_sf(xlim = c(-10, 30), ylim = c(35, 60)) +
     theme_minimal() +
     labs(title = "A: Movement of infected pigs",
+         caption = caption_txt,
          x = NULL, y = NULL) +
-    theme(axis.text.x = element_text(size = 10))
+    theme(
+      axis.text.x = element_blank(),
+      axis.text.y = element_blank())
   
   p_dyn <- dyn_table_full |>
     ggplot(aes(t, Count, colour = state)) +
-    geom_line(linewidth = 0.8, alpha = 0.9) +
+    geom_line(linewidth = 0.8, alpha = 0.75) +
     scale_colour_manual(
       values = c(
         "#0072B2",
@@ -159,6 +151,8 @@ create_plot <- function(moves, dyn_table_full, sim_size) {
         colour = "grey90",
         linewidth = 0.3
       ),
+      axis.text.x = element_text(size = 10),
+      axis.text.y = element_text(size = 10),
       plot.title = element_text(
         size = 12
       )
@@ -195,29 +189,153 @@ rm(state_table_5)
 
 # Generate plots
 p_10 <- create_plot(moves_10, dyn_table_full_10,  sim_size = 10)
-p_10
+#p_10
 
 p_5 <- create_plot(moves_5, dyn_table_full_5,  sim_size = 5)
-p_5
+#p_5
 
 # Reduced sims
 p_10_red <- create_plot(moves_10_red, dyn_table_10_red, sim_size = 10)
-p_10_red
+#p_10_red
 
 p_5_red <- create_plot(moves_5_red, dyn_table_5_red, sim_size = 5)
-p_5_red
+#p_5_red
 
 # Save
-ggsave("output/figures/sim_dynamics_10.psd",
+ggsave("output/figures/sim_dynamics_10.pdf",
        plot = p_10)
 
-ggsave("output/figures/sim_dynamics_5.psd",
+ggsave("output/figures/sim_dynamics_5.pdf",
        plot = p_5)
 
-ggsave("output/figures/sim_dynamics_10_reduced.psd",
+ggsave("output/figures/sim_dynamics_10_reduced.pdf",
        plot = p_10_red)
 
-ggsave("output/figures/sim_dynamics_5_reduced.psd",
+ggsave("output/figures/sim_dynamics_5_reduced.pdf",
        plot = p_5_red)
 
-#rm(p_10)
+# Comparatison between the full simulation and the reduced simulation - illustrative plot
+cmp <- full_join(
+  moves_10     |> select(from, to, n_full = n_moves, full_total = pct_moves, full_origin = pct_origin),
+  moves_10_red |> select(from, to, n_red = n_moves,  red_total = pct_moves,  red_origin = pct_origin),
+  by = c("from", "to")
+) |>
+  mutate(across(where(is.numeric), ~ replace_na(.x, 0)))   # routes absent in reduced = 0
+
+r2_diag <- function(x, y) 1 - sum((y - x)^2) / sum((y - mean(y))^2)
+
+mk <- function(x, y, ttl) {
+  lim <- max(cmp[[x]], cmp[[y]])
+  r2  <- r2_diag(cmp[[x]], cmp[[y]])
+  rho <- cor(cmp[[x]], cmp[[y]], method = "spearman")
+  
+  ggplot(cmp, aes(.data[[x]], .data[[y]])) +
+    geom_abline(linetype = "dashed", colour = "grey50") +
+    geom_point(alpha = 0.7) +
+    annotate("text", x = 0, y = lim, hjust = 0, vjust = 1,
+             label = sprintf("R² = %.3f\nSpearman ρ = %.3f", r2, rho)) +
+    coord_equal(xlim = c(0, lim), ylim = c(0, lim)) +
+    labs(title = ttl, x = "Full simulation (%)", y = "Reduced simulation (%)") +
+    theme_minimal()
+}
+
+p_10_full_vs_red <- mk("full_total", "red_total", "A: Share of all movements, 10 states") |
+  mk("full_origin", "red_origin", "B: Share of state origin movements, 10 states")
+
+# Quick numbers
+cor(cmp$full_total, cmp$red_total, method = "spearman")
+sum(cmp$n_full > 0 & cmp$n_red == 0)   # routes lost in the reduced simulation
+
+# Same but for 5 states
+cmp <- full_join(
+  moves_5     |> select(from, to, n_full = n_moves, full_total = pct_moves, full_origin = pct_origin),
+  moves_5_red |> select(from, to, n_red = n_moves,  red_total = pct_moves,  red_origin = pct_origin),
+  by = c("from", "to")
+) |>
+  mutate(across(where(is.numeric), ~ replace_na(.x, 0)))   # routes absent in reduced = 0
+
+p_5_full_vs_red <- mk("full_total", "red_total", "C: Share of all movements, 5 states") |
+  mk("full_origin", "red_origin", "D: Share of state origin movements, 5 states")
+
+# Quick numbers
+cor(cmp$full_total, cmp$red_total, method = "spearman")
+sum(cmp$n_full > 0 & cmp$n_red == 0)   # routes lost in the reduced simulation
+
+p <- p_10_full_vs_red / p_5_full_vs_red
+
+ggsave("output/figures/full_vs_reduced_movements.pdf",
+       plot = p)
+
+################################################################################
+# SYSTEMATIC COMPARISON OF MOVEMENT PERCENTAGES ACROSS ALL SIMULATIONS  
+################################################################################
+# Do the same as above: Calculate movement percentages for each state for the 
+# complete and reduced simulations. Then compare the differences within each sim.
+# No between simulation comparison. Also check the time of peak active hosts for 
+# each. 
+
+agreement <- function(moves_full, moves_red) {
+  # Take outputs from calc_moves (reduced and full) and join by route. NA -> 0.
+  # Return summary table with reduced and full sims combined.
+  
+  cmp <- full_join(
+    moves_full |> select(from, to, n_full = n_moves, full_total = pct_moves, full_origin = pct_origin),
+    moves_red  |> select(from, to, n_red = n_moves,  red_total = pct_moves,  red_origin = pct_origin),
+    by = c("from", "to")
+  ) |> mutate(across(where(is.numeric), ~ replace_na(.x, 0)))   # routes absent in one = 0
+  
+  # 1:1 R² (agreement with the diagonal, not the best-fit line)
+  r2 <- function(x, y) 1 - sum((y - x)^2) / sum((y - mean(y))^2)
+  
+  # For the origin panel, drop routes with very few movements in the reduced sim
+  big <- cmp |> filter(n_red >= 30)
+  
+  tibble(
+    n_full        = sum(cmp$n_full),
+    n_red         = sum(cmp$n_red),
+    routes_lost   = sum(cmp$n_full > 0 & cmp$n_red == 0),
+    rho_total     = cor(cmp$full_total,  cmp$red_total,  method = "spearman"),
+    r2_total      = r2(cmp$full_total,  cmp$red_total),
+    rho_origin    = cor(cmp$full_origin, cmp$red_origin, method = "spearman"),
+    r2_origin     = r2(cmp$full_origin, cmp$red_origin),
+    r2_origin_n30 = r2(big$full_origin, big$red_origin)
+  )
+}
+
+# Loop over every simulation and run the functions above.
+sim_roots <- c("10 states" = "output/simulation/sim_10y_10s",
+               "5 states"  = "output/simulation/sim_10y_5s")
+
+moves_for_run <- function(run_dir) {
+  full <- read_csv(file.path(run_dir, "sim_data/state_table_full.csv"),
+                   show_col_types = FALSE) |> calc_moves()
+  
+  sim_red <- readRDS(file.path(run_dir, "reduced_nosoi_sim.rds"))
+  red <- nosoi::getTableState(sim_red) |> calc_moves()
+  
+  rm(sim_red); gc()
+  list(full = full, red = red)
+}
+
+agree_tab <- imap_dfr(sim_roots, function(root, setup) {
+  dirs <- list.dirs(root, recursive = FALSE)
+  dirs <- dirs[grepl("^[0-9]+$", basename(dirs))]     # numeric run folders only
+  names(dirs) <- basename(dirs)
+  
+  map_dfr(dirs, function(d) {
+    m <- moves_for_run(d)
+    agreement(m$full, m$red)
+  }, .id = "run") |>
+    mutate(setup = setup, .before = 1)
+})
+
+agree_tab
+
+# Summarize
+agree_tab |>
+  group_by(setup) |>
+  summarise(across(where(is.numeric), list(mean = mean, min = min, max = max)),
+            n_runs = n())
+
+write.csv(agree_tab, "output/summary_stats/sims_dynamic_comp.csv")
+
