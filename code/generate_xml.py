@@ -66,13 +66,15 @@ def generate_xml(fasta_file: Path, xml_file: Path, out_dir: Path) -> None:
     Path(out_dir).write_text(xml)
     print(f"{out_dir}: {len(names)} taxa, {len(set(locs))} locations")
 
-
+def generate_xml_dta(fasta_file: Path, xml_file: Path, out_dir: Path) -> None:
+    pass
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate XML files.")
     parser.add_argument("sim_dir", type=Path, help="Simulation input directory")
     parser.add_argument("out_dir", type=Path, help="Output directory")
     parser.add_argument("xml_path", type=Path, help="Path to the XML template")
+    parser.add_argument("XML_type", type=str, help="Type of XML to generate (mascot, basta, or DTA)")
     args = parser.parse_args()
 
     sim_dir = args.sim_dir
@@ -82,9 +84,18 @@ def main() -> None:
     os.makedirs(out_dir, exist_ok=True)
 
     # Read each fasta
-    for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "*.fasta")):
-        print(f"Processing {fasta_file}...")
-        generate_xml(fasta_file, xml_path, out_dir / f"{Path(fasta_file).stem}_mascot.xml")
+
+    if args.XML_type not in ["mascot", "basta", "DTA"]:
+        raise ValueError("Invalid XML type. Must be one of: mascot, basta, DTA")
+
+    if args.XML_type == "mascot":
+        for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "*.fasta")):
+            print(f"Processing {fasta_file}...")
+            generate_xml(fasta_file, xml_path, out_dir / f"{Path(fasta_file).stem}_mascot.xml")
+    elif args.XML_type == "DTA":
+        for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "*.fasta")):
+            print(f"Processing {fasta_file}...")
+            generate_xml_dta(fasta_file, xml_path, out_dir / f"{Path(fasta_file).stem}_DTA.xml")
 
 if __name__ == "__main__":
     main()
