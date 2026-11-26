@@ -3,7 +3,7 @@ library(tracerer) # don't reinvent the wheel, this has what I need :)
 library(dplyr)
 library(tidyr)
 
-trace <- parse_beast_tracelog_file("output/simulation/sim_10y_5s/1/mascot_results/biased_1_mascot_53691/biased_1_mascot.log")
+#trace <- parse_beast_tracelog_file("output/simulation/sim_10y_5s/1/mascot_results/biased_1_mascot_53691/biased_1_mascot.log")
 
 
 summarize_logs <- function(sim_dir) {
