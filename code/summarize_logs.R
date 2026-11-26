@@ -8,35 +8,55 @@ library(tidyr)
 
 summarize_logs <- function(sim_dir) {
   
-  trace_path <- Sys.glob(file.path(sim_dir, "*.log"))[1]
+  trace_path <- Sys.glob(file.path(sim_dir, "*.log"))
+  
+  if (length(trace_path) != 1) {
+    warning("Expected exactly one log file in: ", sim_dir)
+    return(NULL)
+  }
+  
   trace <- parse_beast_tracelog_file(trace_path)
   
   burnin <- 0.1 * max(trace$Sample)
-  ess <- trace |> 
-    mutate(across(-Sample, ~ calc_ess(.x, 7500))) |> 
-    tail(1) |> 
-    pivot_longer(-"Sample",
-                 names_to = "param",
-                 values_to = "ess")
   
-  mean <- trace |>
-    filter(Sample >= burnin) |> 
-    pivot_longer(-"Sample",
-                 names_to = "param",
-                 values_to = "value") |> 
-    group_by(param) |> 
-    summarize(mean = mean(value)) |> 
-    left_join(ess, by=join_by(param)) |> 
-    rename(n = Sample)
+  # ESS
+  ess <- trace |>
+    mutate(across(-Sample, ~ calc_ess(.x, 7500))) |>
+    tail(1) |>
+    pivot_longer(
+      -Sample,
+      names_to = "param",
+      values_to = "ess"
+    ) |>
+    select(-Sample)
   
-  sim  <- paste0(strsplit(sim_dir, "/")[[1]][3], 
-                 "_", strsplit(sim_dir, "/")[[1]][4])  
-  scen <- strsplit(strsplit(sim_dir, "/")[[1]][6], "_")[[1]][1] 
-  rep  <- strsplit(strsplit(sim_dir, "/")[[1]][6], "_")[[1]][2] 
-  seed <- strsplit(strsplit(sim_dir, "/")[[1]][6], "_")[[1]][4] 
+  # Posterior means
+  param_summary <- trace |>
+    filter(Sample >= burnin) |>
+    pivot_longer(
+      -Sample,
+      names_to = "param",
+      values_to = "value"
+    ) |>
+    group_by(param) |>
+    summarize(
+      mean = mean(value),
+      .groups = "drop"
+    ) |>
+    left_join(ess, by = "param")
   
-  trace_summary <- tibble(sim, scen, rep, seed) |> 
-    cross_join(mean)
+  # Metadata
+  sim <- basename(dirname(dirname(dirname(sim_dir))))
+  
+  folder <- basename(sim_dir)
+  parts <- strsplit(folder, "_")[[1]]
+  
+  scen <- parts[1]
+  rep  <- parts[2]
+  seed <- parts[4]
+  
+  trace_summary <- tibble(sim, scen, rep, seed) |>
+    cross_join(param_summary)
   
   return(trace_summary)
 }
@@ -73,9 +93,8 @@ dirs <- list.dirs(sim_dir, recursive = FALSE)
 dirs <- dirs[basename(dirs) != "logs"]
 out_dir <- file.path(sim_dir, "mascot_summary")
 
-
 if(!dir.exists(out_dir)) {
   dir.create(out_dir)
 }
 
-run_functions(dirs, out_dir)
+run_functions(dirs, out_dir) 
