@@ -57,6 +57,10 @@ run_functions <- function(dirs, out_dir) {
     }
   }
   
+  print(dim(t))
+  print(names(t))
+  print(head(t))
+  
   t <- t |> mutate(low_ess = case_when(ess < 200 ~ TRUE, .default = FALSE))
   write.csv(t, file.path(out_dir, "mascot_logs.csv"))
 }
