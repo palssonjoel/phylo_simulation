@@ -67,7 +67,7 @@ cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n
 sim_dir        <- if(length(args) >= 1) as.character(args[1])  
 
 # sim_dir should be the simulation root:
-sim_dir <- "output/simulation/sim_10y_5s/"
+#sim_dir <- "output/simulation/sim_10y_5s/"
 
 dirs <- list.dirs(sim_dir, recursive = FALSE)
 dirs <- dirs[basename(dirs) != "logs"]
