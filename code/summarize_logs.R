@@ -46,7 +46,11 @@ summarize_logs <- function(sim_dir) {
     left_join(ess, by = "param")
   
   # Metadata
-  sim <- basename(dirname(dirname(dirname(sim_dir))))
+  sim <- paste(
+    basename(dirname(dirname(dirname(sim_dir)))),
+    basename(dirname(dirname(sim_dir))),
+    sep = "_"
+  )
   
   folder <- basename(sim_dir)
   parts <- strsplit(folder, "_")[[1]]
