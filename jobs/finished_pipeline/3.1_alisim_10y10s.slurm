@@ -34,7 +34,7 @@ if [ ! -d "${SIM_DIR}" ]; then
 fi
 
 # One union tree per simulation, in natural order (1, 2, ... 10)
-mapfile -t TREES < <(find "${SIM_DIR}" -mindepth 2 -maxdepth 2 -name union_tree.nwk | sort -V)
+mapfile -t TREES < <(find "${SIM_DIR}" -mindepth 2 -maxdepth 2 -name reduced_tree.nwk | sort -V)
 
 if [ "${#TREES[@]}" -ne "${SLURM_ARRAY_TASK_COUNT}" ]; then
     echo "WARNING: found ${#TREES[@]} trees but array has ${SLURM_ARRAY_TASK_COUNT} tasks"

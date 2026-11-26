@@ -1,8 +1,8 @@
 #!/bin/bash
-#SBATCH --job-name=split_seqs_10y_5s
+#SBATCH --job-name=sample_seqs_10y_5s
 #SBATCH --partition=project
-#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_5s/logs/split_seqs/split_seqs%A_%a.out
-#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_5s/logs/split_seqs/split_seqs%A_%a.err
+#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_5s/logs/sample_seqs/sample_seqs%A_%a.out
+#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_5s/logs/sample_seqs/sample_seqs%A_%a.err
 #SBATCH --time=2:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
@@ -37,7 +37,7 @@ TARGET_DIR="${DIRS[$((SLURM_ARRAY_TASK_ID - 1))]}"
 OUT_DIR="${TARGET_DIR}"
 
 # File paths
-SIM_FILE="${TARGET_DIR}/subsampled_nosoi_sim.rds"
+SIM_FILE="${TARGET_DIR}/reduced_nosoi_sim.rds"
 SEQ_FILE="${TARGET_DIR}/simulated_alignment.fa"
 
 if [ -z "${TARGET_DIR}" ]; then
@@ -49,10 +49,14 @@ echo "Task ${SLURM_ARRAY_TASK_ID} of ${SLURM_ARRAY_TASK_COUNT}"
 echo "Working directory: $(pwd)"
 echo "Processing: ${TARGET_DIR}"
 
+# Sample from simulation
+Rscript code/sample_sim.R "${TARGET_DIR}" "${OUT_DIR}"
+
+# Update headers
 Rscript code/update_fasta_headers.R  "${SIM_FILE}"  "${SEQ_FILE}" "${OUT_DIR}"
 
 # Extract sampling scheme alignments
-SAMPLE_TABLE="${TARGET_DIR}/sample_table.rds"
+SAMPLE_TABLE="${TARGET_DIR}/sample_table.csv"
 ALIGNMENT="${TARGET_DIR}/updated_alignment.fasta"
 
 Rscript code/split_sequences.R "${SAMPLE_TABLE}"  "${ALIGNMENT}" "${OUT_DIR}"

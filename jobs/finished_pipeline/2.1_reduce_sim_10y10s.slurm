@@ -1,8 +1,8 @@
 #!/bin/bash
 #SBATCH --job-name=sample_sim_10s
 #SBATCH --partition=project
-#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10s/logs/sample_sim/sample_sim_%A_%a.out
-#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10s/logs/sample_sim/sample_sim_%A_%a.err
+#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10s/logs/reduce_sim/reduce_sim_%A_%a.out
+#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10s/logs/reduce_sim/reduce_sim_%A_%a.err
 #SBATCH --time=12:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1

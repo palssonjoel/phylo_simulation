@@ -1,12 +1,12 @@
 #!/bin/bash
-#SBATCH --job-name=sample_sim_5s
+#SBATCH --job-name=reduce_sim_20y
 #SBATCH --partition=project
-#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_5s/logs/sample_sim/sample_sim_%A_%a.out
-#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_5s/logs/sample_sim/sample_sim_%A_%a.err
-#SBATCH --time=12:00:00
+#SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_20y_5s/logs/reduce_sim/reduce_sim_%A_%a.out
+#SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_20y_5s/logs/reduce_sim/reduce_sim_%A_%a.err
+#SBATCH --time=6:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=32G
+#SBATCH --mem=20G
 #SBATCH --array=1-10
 
 set -e
