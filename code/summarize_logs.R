@@ -56,11 +56,7 @@ run_functions <- function(dirs, out_dir) {
       t <- bind_rows(t, result)
     }
   }
-  
-  print(dim(t))
-  print(names(t))
-  print(head(t))
-  
+
   t <- t |> mutate(low_ess = case_when(ess < 200 ~ TRUE, .default = FALSE))
   write.csv(t, file.path(out_dir, "mascot_logs.csv"))
 }
@@ -76,14 +72,6 @@ sim_dir        <- if(length(args) >= 1) as.character(args[1])
 dirs <- list.dirs(sim_dir, recursive = FALSE)
 dirs <- dirs[basename(dirs) != "logs"]
 out_dir <- file.path(sim_dir, "mascot_summary")
-
-print(dirs)
-for (dir in dirs) {
-  print(list.dirs(
-    file.path(dir, "mascot_results"),
-    recursive = FALSE
-  ))
-}
 
 
 if(!dir.exists(out_dir)) {
