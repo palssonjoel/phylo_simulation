@@ -231,6 +231,7 @@ Thinking about how to analyze the trees. I think analysis should be something li
 ## 25-11-2026:
 I need to make a plan for my remaining 2 months and Anders is not responding to my emails, so I guess I'm on my own for now. MASCOT run is almost complete, so I'll need to prepare BASTA and/or DTA. I'm thinking to prioritize DTA because it's most dissimilar from MASCOT. Additionally, I need to set up and start analyzing the data. Without the help of Anders, I'll model my analysis to be similar to that of the sampling bias paper. What I'm thinking is to center the analysis purely around the ability to recreate the states. If I have time, I can also see if I'm able to investigate its ability to recreate transmission routes. For MASCOT, I can do this:
 
+0. Merge .trees files of replicates and log files to examine ESS values
 1. Extract the sampled hosts from the transmission tree
 2. Trace back LCA - this gives me the "true" tree with all the nodes and their states.
 3. Compare each node state between the MASCOT consensus trees, and the pulled transmission tree. 
