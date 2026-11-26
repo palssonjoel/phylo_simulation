@@ -46,7 +46,7 @@ summarize_logs <- function(sim_dir) {
     left_join(ess, by = "param")
   
   # Metadata
-  states <- trace$Sample
+  states <- max(trace$Sample)
   
   sim <- paste(
     basename(dirname(dirname(dirname(sim_dir)))),
