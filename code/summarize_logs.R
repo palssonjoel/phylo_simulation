@@ -3,7 +3,7 @@ library(tracerer) # don't reinvent the wheel, this has what I need :)
 library(dplyr)
 library(tidyr)
 
-#trace <- parse_beast_tracelog_file("output/simulation/sim_10y_5s/1/mascot_results/biased_1_mascot_53691/biased_1_mascot.log")
+trace <- parse_beast_tracelog_file("output/simulation/sim_10y_5s/1/mascot_results/biased_1_mascot_53691/biased_1_mascot.log")
 
 
 summarize_logs <- function(sim_dir) {
@@ -46,7 +46,7 @@ summarize_logs <- function(sim_dir) {
     left_join(ess, by = "param")
   
   # Metadata
-  total_samples <- nrow(trace)
+  states <- trace$Sample
   
   sim <- paste(
     basename(dirname(dirname(dirname(sim_dir)))),
@@ -61,7 +61,7 @@ summarize_logs <- function(sim_dir) {
   rep  <- parts[2]
   seed <- parts[4]
   
-  trace_summary <- tibble(sim, scen, rep, seed, total_samples) |>
+  trace_summary <- tibble(sim, scen, rep, seed, states) |>
     cross_join(param_summary)
   
   return(trace_summary)
