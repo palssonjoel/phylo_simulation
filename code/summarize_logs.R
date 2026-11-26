@@ -77,6 +77,15 @@ dirs <- list.dirs(sim_dir, recursive = FALSE)
 dirs <- dirs[basename(dirs) != "logs"]
 out_dir <- file.path(sim_dir, "mascot_summary")
 
+print(dirs)
+for (dir in dirs) {
+  print(list.dirs(
+    file.path(dir, "mascot_results"),
+    recursive = FALSE
+  ))
+}
+
+
 if(!dir.exists(out_dir)) {
   dir.create(out_dir)
 }
