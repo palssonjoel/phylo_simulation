@@ -46,6 +46,8 @@ summarize_logs <- function(sim_dir) {
     left_join(ess, by = "param")
   
   # Metadata
+  total_samples <- nrow(trace)
+  
   sim <- paste(
     basename(dirname(dirname(dirname(sim_dir)))),
     basename(dirname(dirname(sim_dir))),
@@ -59,7 +61,7 @@ summarize_logs <- function(sim_dir) {
   rep  <- parts[2]
   seed <- parts[4]
   
-  trace_summary <- tibble(sim, scen, rep, seed) |>
+  trace_summary <- tibble(sim, scen, rep, seed, total_samples) |>
     cross_join(param_summary)
   
   return(trace_summary)
