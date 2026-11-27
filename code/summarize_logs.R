@@ -157,7 +157,7 @@ sim_dir        <- if(length(args) >= 1) as.character(args[1])
 comb_logs      <- if(length(args) >= 2) as.character(args[2]) else("no") #yes/no
 
 # sim_dir should be the simulation root:
-sim_dir <- "output/simulation/sim_10y_5s/"
+#sim_dir <- "output/simulation/sim_10y_5s/"
 
 dirs <- list.dirs(sim_dir, recursive = FALSE)
 dirs <- dirs[basename(dirs) != "logs"]
