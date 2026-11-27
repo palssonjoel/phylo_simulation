@@ -141,7 +141,7 @@ run_functions <- function(dirs, out_dir, comb_logs) {
   if (comb_logs == "yes") {
     print("Processing combined logs...")
     
-    comb_dirs <- list.dirs(dirs, recursive = FALSE)
+    comb_dirs <- list.dirs(out_dir, recursive = FALSE)
     print(comb_dirs)
     comb_dirs <- comb_dirs[grepl("^[0-9]+$", basename(comb_dirs))]
     
