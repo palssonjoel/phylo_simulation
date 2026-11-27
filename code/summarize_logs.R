@@ -142,6 +142,7 @@ run_functions <- function(dirs, out_dir, comb_logs) {
     print("Processing combined logs...")
     
     comb_dirs <- list.dirs(out_dir, recursive = FALSE)
+    print(comb_dirs)
     comb_dirs <- comb_dirs[grepl("^[0-9]+$", basename(comb_dirs))]
     
     t <- map_dfr(comb_dirs, summarize_comb_logs)
