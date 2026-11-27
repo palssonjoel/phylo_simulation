@@ -82,6 +82,7 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
   logs <- list.files(sim_dir, pattern = "\\.log$", full.names = TRUE)
   
   map_dfr(logs, function(trace_path) {
+    print(paste0("Parsing ", trace_path))
     
     trace <- parse_beast_tracelog_file(trace_path)
     sample_interval <- trace$Sample[2] - trace$Sample[1]
@@ -138,6 +139,8 @@ run_functions <- function(dirs, out_dir, comb_logs) {
   }
   
   if (comb_logs == "yes") {
+    print("Processing combined logs...")
+    
     comb_dirs <- list.dirs(out_dir, recursive = FALSE)
     comb_dirs <- comb_dirs[grepl("^[0-9]+$", basename(comb_dirs))]
     
