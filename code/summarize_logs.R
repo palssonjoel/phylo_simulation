@@ -2,6 +2,7 @@
 library(tracerer) # don't reinvent the wheel, this has what I need :)
 library(dplyr)
 library(tidyr)
+library(purrr)
 
 #trace <- parse_beast_tracelog_file("output/simulation/sim_10y_5s/1/mascot_results/biased_1_mascot_53691/biased_1_mascot.log")
 
@@ -16,34 +17,41 @@ summarize_logs <- function(sim_dir) {
   }
   
   trace <- parse_beast_tracelog_file(trace_path)
+  burnin_percentages <- c(10, 15, 20, 25, 30)
   
-  burnin <- 0.1 * max(trace$Sample)
-  
-  # ESS
-  ess <- trace |>
-    mutate(across(-Sample, ~ calc_ess(.x, 7500))) |>
-    tail(1) |>
-    pivot_longer(
-      -Sample,
-      names_to = "param",
-      values_to = "ess"
-    ) |>
-    select(-Sample)
-  
-  # Posterior means
-  param_summary <- trace |>
-    filter(Sample >= burnin) |>
-    pivot_longer(
-      -Sample,
-      names_to = "param",
-      values_to = "value"
-    ) |>
-    group_by(param) |>
-    summarize(
-      mean = mean(value),
-      .groups = "drop"
-    ) |>
-    left_join(ess, by = "param")
+  param_summary <- map_dfr(burnin_percentages, function(pct) {
+    
+    burnin <- (pct / 100) * max(trace$Sample)
+    sample_interval <- trace$Sample[2] - trace$Sample[1]
+    trimmed <- trace |> filter(Sample >= burnin)
+    
+    # ESS
+    ess <- trimmed |>
+      mutate(across(-Sample, ~ calc_ess(.x, sample_interval))) |>
+      tail(1) |>
+      pivot_longer(
+        -Sample,
+        names_to = "param",
+        values_to = "ess"
+      ) |>
+      select(-Sample)
+    
+    # Posterior means
+    trimmed |>
+      #filter(Sample >= burnin) |>
+      pivot_longer(
+        -Sample,
+        names_to = "param",
+        values_to = "value"
+      ) |>
+      group_by(param) |>
+      summarize(
+        mean = mean(value),
+        .groups = "drop"
+      ) |>
+      left_join(ess, by = "param") |>
+      mutate(burnin = paste0(pct))
+  })
   
   # Metadata
   states <- max(trace$Sample)
