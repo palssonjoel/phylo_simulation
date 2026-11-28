@@ -9,7 +9,7 @@ sample_scheme <- function(host_table, scheme, n = 150) {
   # Random sampling may be omitted, since it is essentially the same as proportional
   
   # Load props
-  props_10 <- read.csv("output/bias_props.csv")
+  props <- read.csv("output/bias_props.csv")
   
   # Normalize the sampling proportions bc they are calculated based on 10 states,
   # but also applied to the 5 state simulation. Without normalization, the 5 state
