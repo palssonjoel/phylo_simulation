@@ -241,7 +241,10 @@ I'm not sure I can do the same for DTA, but I certainly can for BASTA. I know th
 
 NOTE: Just checked and only one is left as pending, so will set up DTA immediately. 
 
+## 28-11-2026:
+I just realized a stupid cock up: when sampling the 5 state simulation, I still apply the proportions calculated from the 10 state numbers. This means that way less than 150 hosts were drawn (101 and 114 for biased and proportional respectively), which means that the current MASCOT runs are not comparable with the 10 state simulation which I will apply BASTA and am currently running DTA on. 
 
+To fix this, I have implemented a simple normalization step to the sampling code which I will re-apply to the 5 state simulation. I'll then have to rerun MASCOT. No matter - I can still setup the analysis in the meantime, so once I have the data I simply apply the analysis. 
 
 
 
