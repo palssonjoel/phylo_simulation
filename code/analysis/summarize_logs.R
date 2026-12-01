@@ -96,6 +96,17 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
     print(paste0("Parsing ", trace_path))
     
     trace <- parse_beast_tracelog_file(trace_path)
+    
+    # BEAST1 logs label the iteration column "state" instead of "Sample"
+    if (!"Sample" %in% names(trace)) {
+      if ("state" %in% names(trace)) {
+        names(trace)[names(trace) == "state"] <- "Sample"
+      } else {
+        stop("No Sample/state column in ", trace_path, "; columns: ",
+             paste(head(names(trace), 5), collapse = ", "))
+      }
+    }
+    
     sample_interval <- trace$Sample[2] - trace$Sample[1]
     
     ess <- trace |>
