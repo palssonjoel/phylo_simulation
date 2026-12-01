@@ -1770,9 +1770,6 @@
 		<scaleOperator scaleFactor="0.75" weight="3">
 			<parameter idref="structuredCoalescent.popSizes"/>
 		</scaleOperator>
-		<bitFlipOperator weight="7">
-			<parameter idref="location.indicators"/>
-		</bitFlipOperator>
 	</operators>
 	
 
