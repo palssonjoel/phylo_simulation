@@ -17,6 +17,17 @@ summarize_logs <- function(sim_dir) {
   }
   
   trace <- parse_beast_tracelog_file(trace_path)
+  
+  # BEAST1 logs label the iteration column "state" instead of "Sample"
+  if (!"Sample" %in% names(trace)) {
+    if ("state" %in% names(trace)) {
+      names(trace)[names(trace) == "state"] <- "Sample"
+    } else {
+      stop("No Sample/state column in ", trace_path, "; columns: ",
+           paste(head(names(trace), 5), collapse = ", "))
+    }
+  }
+  
   burnin_percentages <- c(10, 15, 20, 25, 30)
   
   param_summary <- map_dfr(burnin_percentages, function(pct) {
