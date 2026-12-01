@@ -164,8 +164,7 @@ def main() -> None:
 
         print(f"Generating mascot XML files in {out_dir}...")
 
-        # Change prop_*.fasta to *.fasta to run script on all fasta files, not just prop ones
-        for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "prop_*.fasta")):
+        for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "*.fasta")):
             print(f"Processing {fasta_file}...")
             generate_xml(fasta_file, xml_path, out_dir / f"{Path(fasta_file).stem}_mascot.xml")
     elif args.XML_type == "DTA":
@@ -174,7 +173,8 @@ def main() -> None:
 
         print(f"Generating DTA XML files in {out_dir}...")
         
-        for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "*.fasta")):
+        # Change prop_*.fasta to *.fasta to run script on all fasta files, not just prop ones
+        for fasta_file in glob(os.path.join(sim_dir, "sample_seqs", "prop_*.fasta")):
             print(f"Processing {fasta_file}...")
             generate_xml_dta(fasta_file, xml_path, out_dir / f"{Path(fasta_file).stem}_DTA.xml")
 
