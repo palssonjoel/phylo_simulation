@@ -246,6 +246,13 @@ I just realized a stupid cock up: when sampling the 5 state simulation, I still 
 
 To fix this, I have implemented a simple normalization step to the sampling code which I will re-apply to the 5 state simulation. I'll then have to rerun MASCOT. No matter - I can still setup the analysis in the meantime, so once I have the data I simply apply the analysis. 
 
+## 1-12-2026:
+Another day another setback. Becaues Romania is represented in the proportional sampling in the 10-state simulation, but not in the biased, and because I used a proportional dataset to create the template, the generated xml files failed for all proportional datasets. I have fixed this and am running only the proportional again. All-in-all, not a huge issue since they just failed previously, so no time wasted.
+
+For when I create the BASTA template, I need to make two separate ones to account for this too.
+
+I have also created the xml files for the MASCOT run which I can submit when the CMTC are done. Then there's BASTA, which will likely take some time.
+
 
 
 
