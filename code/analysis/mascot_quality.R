@@ -14,6 +14,8 @@ t <- read.csv("output/simulation/sim_10y_5s/mascot_summary/mascot_logs.csv")
 # previously each scenario and replicate in each simulation had two different values for each parameter, they 
 # now only have one. 
 t_combined <-  read.csv("../../sim_analysis/mascot_logs/sim_10y_5s/mascot_logs_combined.csv")
+t_combined <- read.csv("C:/Users/B508680/Documents/sim_analysis/dta_mcmc/dta_summary/dta_logs_combined.csv") |> 
+  filter(scen == "biased")
 
 t <- t |> filter(burnin == 10)
 #t_15 <- t |> filter(burnin == 15)
