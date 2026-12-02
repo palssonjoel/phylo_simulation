@@ -141,6 +141,7 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
 
 run_functions <- function(dirs, out_dir, comb_logs) {
   
+  # "no" part no longer used
   if(comb_logs == "no") {
     t <- tibble()
     
@@ -169,7 +170,22 @@ run_functions <- function(dirs, out_dir, comb_logs) {
     
     t <- map_dfr(comb_dirs, summarize_comb_logs)
     t <- t |> mutate(low_ess = ess < 200)
-    write.csv(t, file.path(out_dir, "mascot_logs_combined.csv"))
+    write.csv(t, file.path(out_dir, "logs_combined.csv"))
+  }
+}
+
+run_functions_new <- function(dirs, out_dir) {
+  print("Processing combined logs...")
+  
+  for (dir in dirs) {
+    results_dirs <- list.dirs(
+      file.path(dir, "DTA_results"),
+      recursive = FALSE
+    )
+    
+    t <- map_dfr(results_dirs, summarize_comb_logs)
+    t <- t |> mutate(low_ess = ess < 200)
+    write.csv(t, file.path(out_dir, "DTA_logs_combined.csv"))
   }
 }
 
@@ -184,10 +200,10 @@ comb_logs      <- if(length(args) >= 2) as.character(args[2]) else("no") #yes/no
 
 dirs <- list.dirs(sim_dir, recursive = FALSE)
 dirs <- dirs[basename(dirs) != "logs"]
-out_dir <- file.path(sim_dir, "mascot_summary")
+out_dir <- file.path(sim_dir)
 
 if(!dir.exists(out_dir)) {
   dir.create(out_dir)
 }
 
-run_functions(dirs, out_dir, comb_logs) 
+run_functions_new(dirs, out_dir) 
