@@ -13,6 +13,9 @@ This script calculates state-reconstruction accuracy for one consensus tree, and
 It writes:
     <output_dir>/<analysis_id>_node_results.csv
     <output_dir>/<analysis_id>_summary.csv
+
+node_results.csv holds the node-level data for each tree, while summary holds
+the tree-level summary. 
 """
 
 from __future__ import annotations
@@ -130,7 +133,6 @@ def infer_metadata(consensus_tree_path):
 
 def first_not_none(value, fallback):
     return fallback if value is None else value
-
 
 def analyze_dataset(
     consensus_tree_path,
@@ -323,7 +325,94 @@ def analyze_dataset(
     absolute_accuracy = results_df["p_true_state"].mean()
     expected_accuracy = results_df["null_expected"].mean()
     relative_accuracy = results_df["relative_score"].mean()
+    
+    # Calculate proximal migration accuracy
+    matches_by_inf_node = {
+        match["inferred_node"]: match
+        for match in matches
+    }
 
+    matches_by_true_node = {
+        match["true_node"]: match
+        for match in matches
+    }
+
+    proximal_migration = []
+
+    for n in matches:
+
+        inf_node = n["inferred_node"]
+        inf_parent = contree.parent(inf_node)
+
+        true_node = n["true_node"]
+        true_parent = true_tree.parent(true_node)
+
+        inf_node_loc = n["inferred_state"]
+        true_node_loc = n["true_state"]
+
+        inf_parent_match = matches_by_inf_node.get(inf_parent)
+        true_parent_match = matches_by_true_node.get(true_parent)
+
+        inf_parent_loc = (
+            inf_parent_match["inferred_state"]
+            if inf_parent_match is not None
+            else pd.NA
+        )
+
+        true_parent_loc = (
+            true_parent_match["true_state"]
+            if true_parent_match is not None
+            else pd.NA
+        )
+
+        states_available = not any(
+            pd.isna(value)
+            for value in [
+                inf_parent_loc,
+                inf_node_loc,
+                true_parent_loc,
+                true_node_loc,
+            ]
+        )
+
+        if states_available:
+            inferred_transition = (
+                inf_parent_loc,
+                inf_node_loc,
+            )
+
+            true_transition = (
+                true_parent_loc,
+                true_node_loc,
+            )
+
+            migration_correct = int(
+                inferred_transition == true_transition
+            )
+        else:
+            inferred_transition = pd.NA
+            true_transition = pd.NA
+            migration_correct = pd.NA
+
+        proximal_migration.append(
+            {
+                "inferred_node": inf_node,
+                "inf_node_state": inf_node_loc,
+                "inferred_parent": inf_parent,
+                "inf_parent_state": inf_parent_loc,
+                "true_node": true_node,
+                "true_node_state": true_node_loc,
+                "true_parent": true_parent,
+                "true_parent_state": true_parent_loc,
+                "inferred_transition": inferred_transition,
+                "true_transition": true_transition,
+                "migration_correct": migration_correct,
+            }
+        )
+        
+    proximal_results = pd.DataFrame(proximal_migration)
+    
+    # Generate summary
     summary = {
         "simulation_id": simulation_id,
         "tool": tool,
@@ -353,9 +442,11 @@ def analyze_dataset(
     summary_df = pd.DataFrame([summary])
 
     node_results_path = output_dir / f"{analysis_id}_node_results.csv"
+    prox_results_path = output_dir / f"{analysis_id}_prox_results.csv"
     summary_path = output_dir / f"{analysis_id}_summary.csv"
-
+    
     results_df.to_csv(node_results_path, index=False)
+    proximal_results.to_csv(prox_results_path, index=False)
     summary_df.to_csv(summary_path, index=False)
 
     print(f"Node results written to: {node_results_path}")
