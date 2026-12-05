@@ -99,6 +99,9 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
   
   logs <- list.files(sim_dir, pattern = "\\.log$", full.names = TRUE)
   
+  # Ignore the rates files
+  logs <- logs[!grepl("\\.location\\.rates_combined\\.log$", logs)]
+  
   if (length(logs) == 0) {
     warning("No combined log files found in: ", sim_dir)
     return(NULL)
