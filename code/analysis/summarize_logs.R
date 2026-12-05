@@ -90,6 +90,20 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
   # sim_dir = sim_10y_5s/mascot_summary
   # lc_burnin = the -burnin % already applied by LogCombiner (recorded, not re-applied)
   
+  sim_dir <- file.path(sim_dir, "DTA_results/combined")
+  
+  if (!dir.exists(sim_dir)) {
+    warning("Combined directory not found: ", sim_dir)
+    return(NULL)
+  }
+  
+  logs <- list.files(sim_dir, pattern = "\\.log$", full.names = TRUE)
+  
+  if (length(logs) == 0) {
+    warning("No combined log files found in: ", sim_dir)
+    return(NULL)
+  }
+  
   logs <- list.files(sim_dir, pattern = "\\.log$", full.names = TRUE)
   
   map_dfr(logs, function(trace_path) {
@@ -123,7 +137,11 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
       mutate(burnin = as.character(lc_burnin))
     
     # "sim_10y_5s_1", same format as the raw-log summary
-    sim <- paste(basename(dirname(dirname(sim_dir))), basename(sim_dir), sep = "_")
+    sim <- paste(
+      basename(dirname(dirname(dirname(sim_dir)))),
+      basename(dirname(dirname(sim_dir))),
+      sep = "_"
+    )
     
     # e.g. biased_1_biased_1_mascot_combined.log -> scen = "biased", rep = "1"
     parts <- strsplit(basename(trace_path), "_")[[1]]
@@ -175,35 +193,37 @@ run_functions <- function(dirs, out_dir, comb_logs) {
 }
 
 run_functions_new <- function(dirs, out_dir) {
+  
   print("Processing combined logs...")
   
-  for (dir in dirs) {
-    results_dirs <- list.dirs(
-      file.path(dir, "DTA_results"),
-      recursive = FALSE
-    )
-    
-    t <- map_dfr(results_dirs, summarize_comb_logs)
-    t <- t |> mutate(low_ess = ess < 200)
-    write.csv(t, file.path(out_dir, "DTA_logs_combined.csv"))
-  }
+  # Each directory is one simulation replicate (1, 2, ..., 10)
+  t <- map_dfr(dirs, summarize_comb_logs)
+  
+  t <- t |> 
+    mutate(low_ess = ess < 200)
+  
+  write.csv(
+    t,
+    file.path(out_dir, "DTA_logs_combined.csv"),
+    row.names = FALSE
+  )
+  
+  print(paste("Finished. Processed", length(unique(t$sim)), "simulation replicates."))
 }
 
 # Arguments (positional with defaults, no checks)
 args <- commandArgs(trailingOnly = TRUE)
+
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
-sim_dir        <- if(length(args) >= 1) as.character(args[1])  
-comb_logs      <- if(length(args) >= 2) as.character(args[2]) else("no") #yes/no
 
-# sim_dir should be the simulation root:
-#sim_dir <- "output/simulation/sim_10y_5s/"
+sim_dir <- if (length(args) >= 1) as.character(args[1]) else stop("Missing simulation directory")
 
+# Simulation root, e.g. output/sim_10y_10s
 dirs <- list.dirs(sim_dir, recursive = FALSE)
-dirs <- dirs[basename(dirs) != "logs"]
-out_dir <- file.path(sim_dir)
 
-if(!dir.exists(out_dir)) {
-  dir.create(out_dir)
-}
+# Only numerical simulation directories (1-10)
+dirs <- dirs[grepl("^[0-9]+$", basename(dirs))]
 
-run_functions_new(dirs, out_dir) 
+out_dir <- sim_dir
+
+run_functions_new(dirs, out_dir)
