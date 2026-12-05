@@ -107,8 +107,6 @@ summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
     return(NULL)
   }
   
-  logs <- list.files(sim_dir, pattern = "\\.log$", full.names = TRUE)
-  
   map_dfr(logs, function(trace_path) {
     print(paste0("Parsing ", trace_path))
     
