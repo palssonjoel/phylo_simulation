@@ -201,3 +201,62 @@ print(f"Relative accuracy: {rS:.4f}")
 
 # 6. Construct output and save
 # Write code to construct the final output here
+
+###############################################################################
+#                   PROXIMAL MIGRATION CORRECTNESS
+
+'''
+This is a measurement of how well the tools reconstruct migration paths. The idea
+is to compare whether deme transitions between nodes
+
+'''
+
+matches_by_inf_node = {
+    match["inferred_node"]: match
+    for match in matches
+}
+
+matches_by_true_node = {
+    match["true_node"]: match
+    for match in matches
+}
+proximal_migration = []
+
+for n in matches:
+    inf_node = n["inferred_node"]
+    inf_parent = contree.parent(inf_node)
+    
+    true_node = n["true_node"]
+    true_parent = true_tree.parent(true_node)
+    
+    inf_node_loc = n["inferred_state"]
+    inf_parent_match = matches_by_inf_node.get(inf_parent)
+    
+    true_node_loc = n["true_state"]
+    true_parent_match = matches_by_true_node.get(true_parent)
+    
+    if inf_parent_match is None:
+        inf_parent_loc = None
+    else:
+        inf_parent_loc = inf_parent_match["inferred_state"]
+        
+    if true_parent_match is None:
+        true_parent_loc = None
+    else:
+        true_parent_loc = true_parent_match["true_state"]
+    
+    proximal_migration.append(
+        {
+        "inferred_node": inf_node,
+        "inf_node_state": inf_node_loc,
+        "inferred_parent": inf_parent,
+        "inf_parent_state": inf_parent_loc,
+        "true_node": true_node,
+        "true_node_state": true_node_loc,
+        "true_parent": true_parent,
+        "true_parent_state": true_parent_loc,
+        }
+        )
+
+matches[2]["inferred_node"]
+

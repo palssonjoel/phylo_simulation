@@ -253,7 +253,13 @@ For when I create the BASTA template, I need to make two separate ones to accoun
 
 I have also created the xml files for the MASCOT run which I can submit when the CMTC are done. Then there's BASTA, which will likely take some time.
 
+## 03-12-2026:
+Prop CTMC still running. At this rate, I'm not sure I'll have much time to run MASCOT and certainly not BASTA. As for the biased data, there are two runs which have too low ESS:
 
+ - Sim 2, biased 1
+ - Sim 9, biased 1
+ 
+The rest are good. 
 
 
 
