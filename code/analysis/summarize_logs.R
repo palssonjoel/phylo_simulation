@@ -198,9 +198,11 @@ run_functions_new <- function(dirs, out_dir, burnin) {
   print("Processing combined logs...")
   
   # Each directory is one simulation replicate (1, 2, ..., 10)
-  t <- map_dfr(dirs, function(dir) {
-    summarize_comb_logs(dir, lc_burnin = burnin)
-  })
+  t <- map_dfr(
+    dirs,
+    summarize_comb_logs,
+    lc_burnin = burnin
+  )
   
   t <- t |> 
     mutate(low_ess = ess < 200)
