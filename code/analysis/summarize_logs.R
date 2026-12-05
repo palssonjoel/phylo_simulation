@@ -86,7 +86,7 @@ summarize_logs <- function(sim_dir) {
   return(trace_summary)
 }
 
-summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
+summarize_comb_logs <- function(sim_dir, lc_burnin = 20) {
   # sim_dir = sim_10y_5s/mascot_summary
   # lc_burnin = the -burnin % already applied by LogCombiner (recorded, not re-applied)
   
@@ -193,16 +193,12 @@ run_functions <- function(dirs, out_dir, comb_logs) {
   }
 }
 
-run_functions_new <- function(dirs, out_dir, burnin) {
+run_functions_new <- function(dirs, out_dir) {
   
   print("Processing combined logs...")
   
   # Each directory is one simulation replicate (1, 2, ..., 10)
-  t <- map_dfr(
-    dirs,
-    summarize_comb_logs,
-    lc_burnin = burnin
-  )
+  t <- map_dfr(dirs, summarize_comb_logs)
   
   t <- t |> 
     mutate(low_ess = ess < 200)
@@ -222,7 +218,6 @@ args <- commandArgs(trailingOnly = TRUE)
 cat("Arguments received:", length(args), "->", paste(args, collapse = ", "), "\n")
 
 sim_dir <- if (length(args) >= 1) as.character(args[1]) else stop("Missing simulation directory")
-burnin  <- if (length(args) >= 2) as.integer(args[2])   else 10  
 
 # Simulation root, e.g. output/sim_10y_10s
 dirs <- list.dirs(sim_dir, recursive = FALSE)
@@ -232,4 +227,4 @@ dirs <- dirs[grepl("^[0-9]+$", basename(dirs))]
 
 out_dir <- sim_dir
 
-run_functions_new(dirs, out_dir, burnin)
+run_functions_new(dirs, out_dir)
