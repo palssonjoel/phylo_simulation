@@ -86,7 +86,7 @@ summarize_logs <- function(sim_dir) {
   return(trace_summary)
 }
 
-summarize_comb_logs <- function(sim_dir, lc_burnin = 20) {
+summarize_comb_logs <- function(sim_dir, lc_burnin = 10) {
   # sim_dir = sim_10y_5s/mascot_summary
   # lc_burnin = the -burnin % already applied by LogCombiner (recorded, not re-applied)
   
