@@ -259,19 +259,25 @@ def analyze_dataset(
 
         true_node = true_tree.find_mrca(desc_tips)
         true_label = get_internal_label(true_tree, true_node)
-
+    
         if not true_label:
             n_missing_true_labels += 1
             continue
 
         true_infector = true_label.split("_", 1)[0].strip()
+        
+        # In the nodes, the infectee lacks the H- prefix
+        true_infectee = true_label.split("_", 1)[1].strip()
+        true_infectee = "H-" + true_infectee
+        print(true_infectee)
 
         if true_infector not in true_tip_states:
             n_missing_host_states += 1
             continue
         
         # Extract metadata from contrees
-        true_state = true_tip_states[true_infector]
+        #true_state = true_tip_states[true_infector]
+        true_state = true_tip_states[true_infectee]
         inferred_data = contree.nodedict[inferred_node]
         meta = inferred_data.extra_meta or {}
         method = str(tool).lower()
@@ -394,6 +400,7 @@ def analyze_dataset(
             "n_descendant_tips": len(desc_tips),
             "true_label": true_label,
             "true_infector": true_infector,
+            "true_infectee": true_infectee,
             "true_state": true_state,
             "inferred_state": inferred_state,
             "is_correct": is_correct,
@@ -452,27 +459,60 @@ def analyze_dataset(
 
         inf_node = n["inferred_node"]
         inf_parent = contree.parent(inf_node)
-
+        
         true_node = n["true_node"]
         true_parent = true_tree.parent(true_node)
 
         inf_node_loc = n["inferred_state"]
         true_node_loc = n["true_state"]
+        
+        #inf_parent_match = matches_by_inf_node.get(inf_parent)
+        #true_parent_match = matches_by_true_node.get(true_parent)
+        
+        # Inferred parent location
+        if inf_parent is None:
+            inf_parent_loc = pd.NA
+        else:
+            parent_data = contree.nodedict[inf_parent]
+            parent_meta = parent_data.extra_meta or {}
 
-        inf_parent_match = matches_by_inf_node.get(inf_parent)
-        true_parent_match = matches_by_true_node.get(true_parent)
+            if str(tool).lower() == "dta":
+                inf_parent_loc = parent_meta.get(
+                    "location.rate",
+                    pd.NA,
+                )
+            elif str(tool).lower() == "mascot":
+                inf_parent_loc = parent_meta.get(
+                    "max",
+                    pd.NA,
+                )
+            else:
+                inf_parent_loc = pd.NA
 
-        inf_parent_loc = (
-            inf_parent_match["inferred_state"]
-            if inf_parent_match is not None
-            else pd.NA
-        )
-
-        true_parent_loc = (
-            true_parent_match["true_state"]
-            if true_parent_match is not None
-            else pd.NA
-        )
+        # True parent location
+        if true_parent is None:
+                true_parent_loc = pd.NA
+        else:
+                
+            true_parent_label = get_internal_label(
+                true_tree,
+                true_parent,
+            )
+            
+            if true_parent_label:
+                
+                # Choose the infectee, as before
+                true_parent_host = "H-" + true_parent_label.split(
+                    "_",
+                    1,
+                )[-1].strip().strip("'\"")
+                
+                true_parent_loc = true_tip_states.get(
+                    true_parent_host,
+                    pd.NA,
+                )
+            else:
+                true_parent_loc = pd.NA
 
         states_available = not any(
             pd.isna(value)
