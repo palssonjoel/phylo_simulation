@@ -154,6 +154,10 @@ def analyze_dataset(
     true_tree_path = Path(true_tree_path)
     host_table_path = Path(host_table_path)
 
+    print(consensus_tree_path)
+    print(true_tree_path)
+    print(host_table_path)
+    
     inferred_metadata = infer_metadata(consensus_tree_path)
 
     simulation_id = first_not_none(
@@ -185,6 +189,12 @@ def analyze_dataset(
         consensus_tree_path,
         true_tree_path,
     )
+    
+    for node in contree.sorted_intnodes():
+        print("Example inferred node:", node)
+        print("Metadata:", contree.nodedict[node].extra_meta)
+        break
+    
     true_tip_states = read_host_states(host_table_path)
 
     # The true tree is expected to use host IDs as tip labels. Consensus tips
@@ -259,24 +269,119 @@ def analyze_dataset(
         if true_infector not in true_tip_states:
             n_missing_host_states += 1
             continue
-
+        
+        # Extract metadata from contrees
         true_state = true_tip_states[true_infector]
         inferred_data = contree.nodedict[inferred_node]
         meta = inferred_data.extra_meta or {}
-
-        inferred_state = meta.get("max", meta.get("max.set"))
-        p_true_state = meta.get(true_state, pd.NA)
-        null_expected = state_frequencies.get(true_state, pd.NA)
-
-        if pd.isna(p_true_state) or pd.isna(null_expected):
+        method = str(tool).lower()
+        
+        selected_state_probability = pd.NA
+        top_states = ()
+        top_state_probabilities = ()
+        probability_lookup = {}
+        p_true_state = pd.NA
+        
+        # Annoyingly, MASCOT and CTMC (DTA) don't use same naming schemes
+        if method == "mascot":
+            inferred_state = meta.get(
+                "max",
+                pd.NA,
+            )
+            p_true_state = meta.get(
+                true_state,
+                pd.NA,
+            )
+            max_probability = meta.get(
+                "max.prob",
+                pd.NA,
+            )
+        
+        elif method == "dta":
+            # An issue is that DTA doesn't store the probabilities of all states in all nodes.
+            # If the true state is not in the top, it will be missing. Then, relative probability
+            # can't be calculated. 
+            
+            inferred_state = meta.get(
+                "location.rate",
+                pd.NA,
+            )
+            selected_state_probability = meta.get(
+                "location.rate.prob",
+                pd.NA,
+            )
+            top_states = meta.get(
+                "location.rate.set",
+                (),
+            )
+            top_state_probabilities = meta.get(
+                "location.rate.set.prob",
+                (),
+            )
+            probability_lookup = dict(
+                zip(
+                    top_states,
+                    top_state_probabilities,
+                )
+            )
+            
+            if true_state == inferred_state:
+                p_true_state = selected_state_probability
+            elif true_state in probability_lookup:
+                p_true_state = probability_lookup[true_state]
+        
+            else:
+                p_true_state = pd.NA
+        
+            max_probability = selected_state_probability
+        
+        else:
+            raise ValueError(
+                f"Unsupported tool: {tool}"
+            )
+        
+        null_expected = state_frequencies.get(
+            true_state,
+            pd.NA,
+        )
+        
+        if (
+            pd.isna(p_true_state)
+            or pd.isna(null_expected)
+        ):
             relative_score = pd.NA
         else:
-            relative_score = p_true_state - null_expected
-
-        if inferred_state is None or pd.isna(inferred_state):
+            relative_score = (
+                p_true_state
+                - null_expected
+            )
+        
+        if (
+            inferred_state is None
+            or pd.isna(inferred_state)
+        ):
             is_correct = pd.NA
         else:
-            is_correct = int(inferred_state == true_state)
+            is_correct = int(
+                inferred_state == true_state
+            )
+        
+        if method == "dta":
+            print("True state:", repr(true_state))
+            print("Inferred state:", repr(inferred_state))
+            print(
+                "Selected-state probability:",
+                repr(selected_state_probability),
+            )
+            print("Top states:", repr(top_states))
+            print(
+                "Top-state probabilities:",
+                repr(top_state_probabilities),
+            )
+            print(
+                "P(true state):",
+                repr(p_true_state),
+            )
 
         record = {
             "simulation_id": simulation_id,
@@ -295,7 +400,7 @@ def analyze_dataset(
             "p_true_state": p_true_state,
             "null_expected": null_expected,
             "relative_score": relative_score,
-            "max_probability": meta.get("max.prob", pd.NA),
+            "max_probability": max_probability,
         }
 
         for state in all_states:
