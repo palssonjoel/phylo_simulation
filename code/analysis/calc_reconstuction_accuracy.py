@@ -62,6 +62,10 @@ def read_host_states(host_table_path):
         host_states = {}
         for row in reader:
             host_id = (row["hosts.ID"] or "").strip()
+            
+            # Remove surrounding single or double quotes
+            host_id = host_id.strip("'\"")
+            
             state = (row["inf.in"] or "").strip()
 
             if host_id and state:
@@ -186,7 +190,7 @@ def analyze_dataset(
     # The true tree is expected to use host IDs as tip labels. Consensus tips
     # may include extra fields, such as host|state|time.
     contree_tips = {
-        tip.split("|", 1)[0]
+        tip.strip().strip("'\"").split("|", 1)[0]
         for tip in contree.leaves
     }
     true_tree_tips = set(true_tree.leaves)
@@ -234,7 +238,7 @@ def analyze_dataset(
 
     for inferred_node in internal_nodes:
         desc_tips = {
-            tip.split("|", 1)[0]
+            tip.strip().strip("'\"").split("|", 1)[0]
             for tip in contree.remote_children(inferred_node)
         }
 
