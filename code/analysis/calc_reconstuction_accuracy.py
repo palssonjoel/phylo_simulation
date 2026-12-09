@@ -545,6 +545,11 @@ def analyze_dataset(
 
         proximal_migration.append(
             {
+                "simulation_id": simulation_id,
+                "tool": tool,
+                "sampling_scheme": sampling_scheme,
+                "sampling_repeat": sampling_repeat,
+                "analysis_id": analysis_id,
                 "inferred_node": inf_node,
                 "inf_node_state": inf_node_loc,
                 "inferred_parent": inf_parent,
