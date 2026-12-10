@@ -11,6 +11,11 @@ if (length(args) != 1) {
 
 sim_dir <- normalizePath(args[[1]])
 
+reduced_sim_path <- file.path(
+  sim_dir,
+  "reduced_nosoi_sim.rds"
+)
+
 reduced_sim <- readRDS(
   reduced_sim_path
 )
