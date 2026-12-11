@@ -1,5 +1,5 @@
 
-library(tidyverse)
+library(dplyr)
 library(nosoi)
 
 calc_moves <- function(state_table) {
