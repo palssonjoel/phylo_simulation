@@ -231,30 +231,202 @@ calculate_empirical_rates <- function(state_table, total_time, host_ids = NULL) 
   )
 }
 
-extract_retained_hosts <- function(reduced_tree, sampled_hosts, state_table) {
-  sampled_subtree <- keep.tip(reduced_tree, sampled_hosts)
+build_transmission_node_states <- function(simulation_object) {
+  host_table <- getTableHosts(simulation_object, pop = "A") %>%
+    as_tibble()
 
-  retained_labels <- c(
-    sampled_subtree$tip.label,
-    sampled_subtree$node.label
+  required_columns <- c(
+    "hosts.ID",
+    "inf.by",
+    "inf.time",
+    "inf.in",
+    "current.in",
+    "out.time"
   )
+  missing_columns <- setdiff(required_columns, names(host_table))
 
-  retained_labels <- na.omit(retained_labels)
-  retained_hosts <- unique(sub("_[0-9]+$", "", retained_labels))
-
-  state_host_ids <- unique(as.character(state_table$hosts.ID))
-  missing_hosts <- setdiff(retained_hosts, state_host_ids)
-
-  if (length(missing_hosts) > 0) {
+  if (length(missing_columns) > 0) {
     stop(
-      "Reduced-tree host labels not found in table.state: ",
-      paste(head(missing_hosts, 20), collapse = ", ")
+      "table.hosts is missing: ",
+      paste(missing_columns, collapse = ", ")
     )
   }
 
+  host_table <- host_table %>%
+    mutate(
+      row_index = row_number(),
+      host_id = as.character(hosts.ID),
+      infector_id = as.character(inf.by),
+      infection_time = as.numeric(inf.time),
+      infection_state = na_if(as.character(inf.in), ""),
+      current_state = na_if(as.character(current.in), ""),
+      exit_time = as.numeric(out.time),
+      parent_index = match(infector_id, host_id)
+    )
+
+  # Nosoi creates one internal tree node per distinct infector/time pair.
+  # Its internal label is infector_ID_counter, where counter is global over
+  # transmission events and terminal hosts.
+  transmission_events <- host_table %>%
+    filter(!is.na(infector_id), !is.na(infection_time)) %>%
+    group_by(infector_id, infection_time) %>%
+    summarise(
+      child_state = first(infection_state),
+      child_time = first(infection_time),
+      first_row = min(row_index),
+      .groups = "drop"
+    ) %>%
+    mutate(parent_index = match(infector_id, host_table$host_id)) %>%
+    arrange(parent_index, first_row) %>%
+    group_by(parent_index) %>%
+    mutate(
+      event_number = row_number(),
+      events_for_parent = n()
+    ) %>%
+    ungroup()
+
+  events_per_host <- transmission_events %>%
+    count(parent_index, name = "number_of_events")
+
+  counter_by_host <- tibble(
+    parent_index = seq_len(nrow(host_table))
+  ) %>%
+    left_join(events_per_host, by = "parent_index") %>%
+    mutate(
+      number_of_events = replace_na(number_of_events, 0L),
+      counter_before_host = 1L + cumsum(lag(number_of_events + 1L, default = 0L))
+    )
+
+  transmission_nodes <- transmission_events %>%
+    left_join(counter_by_host, by = "parent_index") %>%
+    transmute(
+      node_label = paste0(
+        infector_id,
+        "_",
+        counter_before_host + event_number - 1L
+      ),
+      state = child_state,
+      node_time = child_time
+    )
+
+  tip_nodes <- host_table %>%
+    transmute(
+      node_label = host_id,
+      state = current_state,
+      node_time = exit_time
+    )
+
+  bind_rows(transmission_nodes, tip_nodes) %>%
+    distinct(node_label, .keep_all = TRUE)
+}
+
+calculate_sampled_tree_edge_rates <- function(
+    reduced_tree,
+    sampled_hosts,
+    node_state_lookup
+) {
+  sampled_subtree <- keep.tip(reduced_tree, sampled_hosts)
+
+  node_labels <- c(
+    sampled_subtree$tip.label,
+    sampled_subtree$node.label
+  ) %>%
+    na.omit()
+
+  missing_states <- setdiff(node_labels, node_state_lookup$node_label)
+  if (length(missing_states) > 0) {
+    stop(
+      "No transmission state found for tree labels: ",
+      paste(head(missing_states, 20), collapse = ", ")
+    )
+  }
+
+  node_lookup <- bind_rows(
+    tibble(
+      node = seq_along(sampled_subtree$tip.label),
+      node_label = sampled_subtree$tip.label
+    ),
+    tibble(
+      node = length(sampled_subtree$tip.label) + seq_len(sampled_subtree$Nnode),
+      node_label = sampled_subtree$node.label
+    )
+  ) %>%
+    left_join(node_state_lookup, by = "node_label")
+
+  edges <- as_tibble(sampled_subtree$edge) %>%
+    rename(
+      parent_node = V1,
+      child_node = V2
+    ) %>%
+    mutate(branch_length_days = sampled_subtree$edge.length) %>%
+    left_join(
+      node_lookup %>%
+        select(parent_node = node, parent_label = node_label, parent_state = state),
+      by = "parent_node"
+    ) %>%
+    left_join(
+      node_lookup %>%
+        select(child_node = node, child_label = node_label, child_state = state),
+      by = "child_node"
+    ) %>%
+    filter(
+      !is.na(parent_state),
+      !is.na(child_state),
+      !is.na(branch_length_days),
+      branch_length_days >= 0
+    )
+
+  state_names <- sort(unique(c(edges$parent_state, edges$child_state)))
+
+  edge_counts <- edges %>%
+    filter(parent_state != child_state) %>%
+    count(
+      origin = parent_state,
+      destination = child_state,
+      name = "edge_count"
+    )
+
+  edge_exposure <- edges %>%
+    group_by(origin = parent_state) %>%
+    summarise(
+      exposure_years = sum(branch_length_days) / days_per_year,
+      .groups = "drop"
+    )
+
+  rates <- expand_grid(
+    origin = state_names,
+    destination = state_names
+  ) %>%
+    filter(origin != destination) %>%
+    left_join(edge_counts, by = c("origin", "destination")) %>%
+    left_join(edge_exposure, by = "origin") %>%
+    mutate(
+      edge_count = replace_na(edge_count, 0L),
+      rate_per_year = if_else(
+        exposure_years > 0,
+        edge_count / exposure_years,
+        NA_real_
+      )
+    )
+
+  preferences <- rates %>%
+    group_by(origin) %>%
+    mutate(
+      total_outgoing_edges = sum(edge_count),
+      preference = if_else(
+        total_outgoing_edges > 0,
+        edge_count / total_outgoing_edges,
+        NA_real_
+      )
+    ) %>%
+    ungroup() %>%
+    select(origin, destination, preference)
+
   list(
-    sampled_subtree = sampled_subtree,
-    retained_hosts = retained_hosts
+    rates = rates,
+    preferences = preferences,
+    retained_host_count = length(unique(sub("_[0-9]+$", "", node_labels))),
+    edge_count = nrow(edges)
   )
 }
 
@@ -502,6 +674,9 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
     reduced_tree <- ape::read.tree(
       file.path(simulation_dir, "reduced_tree.nwk")
     )
+
+    message("  Building transmission-node state lookup")
+    node_state_lookup <- build_transmission_node_states(simulation_object)
     
     sample_table <- read_sample_table(
       file.path(simulation_dir, "sample_table.csv")
@@ -539,19 +714,11 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
           )
         }
 
-        message("    Pruning reduced transmission tree")
-        sampled_tree_result <- extract_retained_hosts(
+        message("    Calculating parent-child edge rates")
+        sampled_tree_rates <- calculate_sampled_tree_edge_rates(
           reduced_tree = reduced_tree,
           sampled_hosts = selected_hosts,
-          state_table = state_table
-        )
-        retained_hosts <- sampled_tree_result$retained_hosts
-        
-        message("    Calculating sampled-tree rates")
-        sampled_tree_rates <- calculate_empirical_rates(
-          state_table = state_table,
-          total_time = total_simulation_time,
-          host_ids = retained_hosts
+          node_state_lookup = node_state_lookup
         )
         
         sampled_tree_rate_results[[length(sampled_tree_rate_results) + 1]] <-
@@ -561,7 +728,8 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
             sampling_scheme = sampling_scheme,
             draw = draw,
             analysis_id = analysis_id,
-            retained_host_count = length(retained_hosts),
+            retained_host_count = sampled_tree_rates$retained_host_count,
+            sampled_tree_edge_count = sampled_tree_rates$edge_count,
             .before = 1
           )
         
@@ -572,7 +740,8 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
             sampling_scheme = sampling_scheme,
             draw = draw,
             analysis_id = analysis_id,
-            retained_host_count = length(retained_hosts),
+            retained_host_count = sampled_tree_rates$retained_host_count,
+            sampled_tree_edge_count = sampled_tree_rates$edge_count,
             .before = 1
           )
         
@@ -657,8 +826,16 @@ rate_comparisons <- dta_rates |>
   mutate(
     dta_minus_full = dta_rate_per_year_median - full_rate_per_year,
     dta_minus_sampled_tree = dta_rate_per_year_median - sampled_tree_rate_per_year,
-    dta_to_full_ratio = dta_rate_per_year_median / full_rate_per_year,
-    dta_to_sampled_tree_ratio = dta_rate_per_year_median / sampled_tree_rate_per_year
+    dta_to_full_ratio = if_else(
+      full_rate_per_year > 0,
+      dta_rate_per_year_median / full_rate_per_year,
+      NA_real_
+    ),
+    dta_to_sampled_tree_ratio = if_else(
+      sampled_tree_rate_per_year > 0,
+      dta_rate_per_year_median / sampled_tree_rate_per_year,
+      NA_real_
+    )
   )
 
 write_csv(full_rates, file.path(results_dir, "full_simulation_rates.csv"), na = "NA")
