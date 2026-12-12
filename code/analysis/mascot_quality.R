@@ -1,21 +1,23 @@
 
 library(tidyverse)
 
+
 # This data structures is not the most intuitive. There are 10 simulations (sim), and two 
 # "scenarios" (scen) which are either biased or proportional ("prop"). In the uncombined logs
 # each simulation and scenario has two values for each parameters and two seeds. These are the 
 # two seeds used for the separate MASCOT runs. Additionally, each scenario has two replicated (rep),
 # which means that the sampling was drawn twice independently. 
-#t <- read.csv("output/simulation/sim_10y_5s/mascot_summary/mascot_logs.csv")
+t <- read.csv("output/simulation/sim_10y_5s/mascot_summary/mascot_logs.csv")
 
 # In the combined logs, the two different seeds from above have been combined using logCombiner (with the beast package)
 # This means that the seed column is now NA. The "raw" logs have been collapsed such that where
 # previously each scenario and replicate in each simulation had two different values for each parameter, they 
 # now only have one. 
-t_combined <-  read.csv("../../sim_analysis/mascot_logs/sim_10y_10s/mascot_logs_combined.csv")
-t_combined <- read.csv("output/simulation/sim_10y_10s/DTA_logs_combined.csv")
+t_combined <-  read.csv("../../sim_analysis/mascot_logs/sim_10y_5s/mascot_logs_combined.csv")
+t_combined <- read.csv("C:/Users/B508680/Documents/sim_analysis/dta_mcmc/dta_summary/dta_logs_combined.csv") |> 
+  filter(scen == "biased")
 
-#t <- t |> filter(burnin == 10)
+t <- t |> filter(burnin == 10)
 #t_15 <- t |> filter(burnin == 15)
 #t_20 <- t_combined |> filter(burnin == 20)
 #t_25 <- t |> filter(burnin == 25)
@@ -44,17 +46,12 @@ replicate_summary <- t |>
   )
 
 replicate_summary_combined <- t_combined |>
-  filter(!param %in% c(
-    "default.branchRates",
-    "location.branchRates"
-  )) |> 
-  
   group_by(sim, scen, param) |>
   summarize(
     n_replicates = n_distinct(rep),
     
-    min_ess = if (all(is.na(ess))) NA_real_ else min(ess, na.rm = TRUE),
-    mean_ess = if (all(is.na(ess))) NA_real_ else mean(ess, na.rm = TRUE),
+    min_ess = min(ess, na.rm = TRUE),
+    mean_ess = mean(ess, na.rm = TRUE),
     
     min_states = min(states, na.rm = TRUE),
     
@@ -66,7 +63,6 @@ replicate_summary_combined <- t_combined |>
       abs(diff(range(mean, na.rm = TRUE))) / abs(mean_posterior),
       NA_real_
     ),
-    
     low_ess = any(ess < 200, na.rm = TRUE),
     .groups = "drop"
   )
@@ -94,15 +90,12 @@ t_combined |>
 # How many runs has at least one low ESS flag? 
 # -> It decreases from 65% to 55% in the combined logs, only a modest improvement.
 run_summary <- t_combined |>
+  filter(burnin == 10) |>
   group_by(sim, rep, scen, seed) |>
-  summarize(
-    any_low = any(low_ess, na.rm = TRUE),
-    n_low = sum(low_ess, na.rm = TRUE),
-    min_ess = if (all(is.na(ess))) NA_real_ else min(ess, na.rm = TRUE),
-    n_ess_missing = sum(is.na(ess)),
-    .groups = "drop"
-  )
-
+  summarize(any_low = any(low_ess),
+            n_low = sum(low_ess),
+            min_ess = min(ess),
+            .groups = "drop")
 run_summary |> count(any_low)
 
 run_summary <- t |>

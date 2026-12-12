@@ -188,12 +188,14 @@ all_total_rates <- bind_rows(
 # Save results
 # ------------------------------------------------------------
 
+
 dir.create(
   "simulations_summary",
   showWarnings = FALSE,
   recursive = TRUE
 )
 
+# Number of observed movements from state A to state B
 write.csv(
   all_moves,
   "simulations_summary/movement_counts.csv",
@@ -215,48 +217,6 @@ write.csv(
 write.csv(
   all_total_rates,
   "simulations_summary/total_outgoing_rates.csv",
-  row.names = FALSE
-)
-
-state_move_summary <- simulation_moves |>
-  dplyr::group_by(state, move_type) |>
-  dplyr::summarise(
-    n_simulations = sum(!is.na(percentage)),
-    
-    mean_pct = mean(percentage, na.rm = TRUE),
-    
-    SD = sd(percentage, na.rm = TRUE),
-    
-    SE = SD / sqrt(n_simulations),
-    
-    CI_lower = mean_pct -
-      qt(0.975, df = n_simulations - 1) * SE,
-    
-    CI_upper = mean_pct +
-      qt(0.975, df = n_simulations - 1) * SE,
-    
-    .groups = "drop"
-  ) |>
-  dplyr::arrange(move_type, dplyr::desc(mean_pct))
-
-# Create output directory if it doesn't exist
-dir.create(
-  "simulations_summary",
-  showWarnings = FALSE,
-  recursive = TRUE
-)
-
-# Save summary across simulations
-write.csv(
-  state_move_summary,
-  "simulations_summary/state_move_summary.csv",
-  row.names = FALSE
-)
-
-# Save individual simulation results
-write.csv(
-  simulation_moves,
-  "simulations_summary/simulation_moves.csv",
   row.names = FALSE
 )
 

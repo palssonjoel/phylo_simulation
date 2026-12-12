@@ -116,12 +116,13 @@ summarize_sims <- function(data, vars, conf = 0.95) {
     select(variable, mean, sd, se, ci_lower, ci_upper)
 }
 
-roots <- c("10" = "output/simulation/sim_10y_10s/",
-           "5"  = "output/simulation/sim_10y_5s/")
+roots <- c("10" = "../../../Dowloads/sim_10y_10s")#,
+           #"5"  = "output/simulation/sim_10y_5s/")
 
 results <- list()
 for (k in names(roots)) {
   dirs <- list.dirs(roots[[k]], recursive = FALSE)
+  print(dirs)
   for (type in c("full", "reduced")) {
     stats <- extract_data(dirs, sim_type = type)          # errors stop the loop here
     summ  <- summarize_sims(stats, c("cumulative", "n", "R0_mean"))

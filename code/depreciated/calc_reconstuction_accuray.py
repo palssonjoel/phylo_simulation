@@ -220,43 +220,79 @@ matches_by_true_node = {
     match["true_node"]: match
     for match in matches
 }
+
 proximal_migration = []
 
 for n in matches:
+
     inf_node = n["inferred_node"]
     inf_parent = contree.parent(inf_node)
-    
+
     true_node = n["true_node"]
     true_parent = true_tree.parent(true_node)
-    
+
     inf_node_loc = n["inferred_state"]
-    inf_parent_match = matches_by_inf_node.get(inf_parent)
-    
     true_node_loc = n["true_state"]
+
+    inf_parent_match = matches_by_inf_node.get(inf_parent)
     true_parent_match = matches_by_true_node.get(true_parent)
-    
-    if inf_parent_match is None:
-        inf_parent_loc = None
+
+    inf_parent_loc = (
+        inf_parent_match["inferred_state"]
+        if inf_parent_match is not None
+        else pd.NA
+    )
+
+    true_parent_loc = (
+        true_parent_match["true_state"]
+        if true_parent_match is not None
+        else pd.NA
+    )
+
+    states_available = not any(
+        pd.isna(value)
+        for value in [
+            inf_parent_loc,
+            inf_node_loc,
+            true_parent_loc,
+            true_node_loc,
+        ]
+    )
+
+    if states_available:
+        inferred_transition = (
+            inf_parent_loc,
+            inf_node_loc,
+        )
+
+        true_transition = (
+            true_parent_loc,
+            true_node_loc,
+        )
+
+        migration_correct = int(
+            inferred_transition == true_transition
+        )
     else:
-        inf_parent_loc = inf_parent_match["inferred_state"]
-        
-    if true_parent_match is None:
-        true_parent_loc = None
-    else:
-        true_parent_loc = true_parent_match["true_state"]
-    
+        inferred_transition = pd.NA
+        true_transition = pd.NA
+        migration_correct = pd.NA
+
     proximal_migration.append(
         {
-        "inferred_node": inf_node,
-        "inf_node_state": inf_node_loc,
-        "inferred_parent": inf_parent,
-        "inf_parent_state": inf_parent_loc,
-        "true_node": true_node,
-        "true_node_state": true_node_loc,
-        "true_parent": true_parent,
-        "true_parent_state": true_parent_loc,
+            "inferred_node": inf_node,
+            "inf_node_state": inf_node_loc,
+            "inferred_parent": inf_parent,
+            "inf_parent_state": inf_parent_loc,
+            "true_node": true_node,
+            "true_node_state": true_node_loc,
+            "true_parent": true_parent,
+            "true_parent_state": true_parent_loc,
+            "inferred_transition": inferred_transition,
+            "true_transition": true_transition,
+            "migration_correct": migration_correct,
         }
-        )
+    )
 
 matches[2]["inferred_node"]
 

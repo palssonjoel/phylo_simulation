@@ -259,7 +259,7 @@ Prop CTMC still running. At this rate, I'm not sure I'll have much time to run M
  - Sim 2, biased 1
  - Sim 9, biased 1
  
-The rest are good. 
+The rest are good.
 
 
 
