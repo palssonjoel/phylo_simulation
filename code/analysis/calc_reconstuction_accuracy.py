@@ -5,7 +5,7 @@ Purpose: Calculate absolute and relative state reconstruction accuracy, based
 on the approach described here: https://journals.plos.org/globalpublichealth/article?id=10.1371/journal.pgph.0000577
 
 The MASCOT/CTMC/BASTA outputs have state probabilities stored in each node. In the transmission tree, the nodes descibe which
-host infected who in a infector_infectee syntax. I can use the state tables to look up the state of the infector, and check what
+host infected who in a infector_count syntax. I can use the state tables to look up the state of the infector, and check what
 the probability of that state is from the phylogeographic tools. This will correspond to the score.
 
 This script calculates state-reconstruction accuracy for one consensus tree, and should be called per consensus tree.
@@ -267,17 +267,18 @@ def analyze_dataset(
         true_infector = true_label.split("_", 1)[0].strip()
         
         # In the nodes, the infectee lacks the H- prefix
-        true_infectee = true_label.split("_", 1)[1].strip()
-        true_infectee = "H-" + true_infectee
-        print(true_infectee)
+        # This is incorrect, I don't know the infectee. Using infector instead.
+        #true_infectee = true_label.split("_", 1)[1].strip()
+        #true_infectee = "H-" + true_infectee
+        #print(true_infectee)
 
         if true_infector not in true_tip_states:
             n_missing_host_states += 1
             continue
         
         # Extract metadata from contrees
-        #true_state = true_tip_states[true_infector]
-        true_state = true_tip_states[true_infectee]
+        true_state = true_tip_states[true_infector]
+        #true_state = true_tip_states[true_infectee]
         inferred_data = contree.nodedict[inferred_node]
         meta = inferred_data.extra_meta or {}
         method = str(tool).lower()
@@ -400,7 +401,7 @@ def analyze_dataset(
             "n_descendant_tips": len(desc_tips),
             "true_label": true_label,
             "true_infector": true_infector,
-            "true_infectee": true_infectee,
+            #"true_infectee": true_infectee,
             "true_state": true_state,
             "inferred_state": inferred_state,
             "is_correct": is_correct,
@@ -502,13 +503,14 @@ def analyze_dataset(
             if true_parent_label:
                 
                 # Choose the infectee, as before
-                true_parent_host = "H-" + true_parent_label.split(
-                    "_",
-                    1,
-                )[-1].strip().strip("'\"")
+                # Again, this part is wrong at should be removed
+                #true_parent_host = "H-" + true_parent_label.split(
+                #    "_",
+                #    1,
+                #)[-1].strip().strip("'\"")
                 
                 true_parent_loc = true_tip_states.get(
-                    true_parent_host,
+                    true_parent_label,
                     pd.NA,
                 )
             else:
