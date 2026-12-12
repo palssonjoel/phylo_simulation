@@ -11,21 +11,38 @@
 
 suppressPackageStartupMessages({
   library(tidyverse)
-  library(data.table)
-  library(xml2)
   library(nosoi)
+  library(ape)
 })
 
 arguments <- commandArgs(trailingOnly = TRUE)
-if (length(arguments) != 1) {
-  stop("Usage: Rscript calculate_dta_and_truth_rates.R <simulation_root>")
+if (length(arguments) < 1 || length(arguments) > 2) {
+  stop(
+    "Usage: Rscript calc_dta_and_emp_rates.R ",
+    "<simulation_root> [simulation_id or comma-separated IDs]"
+  )
 }
 
 simulation_root <- normalizePath(arguments[[1]], mustWork = TRUE)
-results_dir <- file.path(simulation_root, "results")
+requested_simulations <- if (length(arguments) == 2) {
+  str_split(arguments[[2]], ",", simplify = TRUE) |>
+    as.character() |>
+    str_trim() |>
+    discard(~ .x == "")
+} else {
+  NULL
+}
+
+output_label <- if (is.null(requested_simulations)) {
+  "all"
+} else {
+  paste0("sim_", paste(requested_simulations, collapse = "_"))
+}
+
+results_dir <- file.path(simulation_root, "results", output_label)
 dir.create(results_dir, recursive = TRUE, showWarnings = FALSE)
 
-days_per_year <- 365.25
+days_per_year <- 365
 expected_sampling_conditions <- tibble(
   sampling_scheme = c("biased", "biased", "prop", "prop"),
   draw = c(1L, 2L, 1L, 2L)
@@ -85,27 +102,6 @@ read_sample_table <- function(sample_table_path) {
     distinct()
 }
 
-find_analysis_xml <- function(simulation_dir, analysis_id) {
-  xml_files <- list.files(
-    file.path(simulation_dir, "DTA"),
-    pattern = "\\.xml$",
-    full.names = TRUE
-  )
-  
-  matches <- xml_files[
-    str_starts(basename(xml_files), paste0(analysis_id, "_DTA"))
-  ]
-  
-  if (length(matches) != 1) {
-    stop(
-      "Expected one DTA XML for ", analysis_id,
-      ", found: ", paste(basename(matches), collapse = ", ")
-    )
-  }
-  
-  matches[[1]]
-}
-
 find_analysis_log <- function(simulation_dir, analysis_id) {
   log_dir <- file.path(simulation_dir, "DTA_results", "combined")
   log_files <- list.files(log_dir, pattern = "\\.log$", full.names = TRUE)
@@ -124,57 +120,6 @@ find_analysis_log <- function(simulation_dir, analysis_id) {
   }
   
   matches[[1]]
-}
-
-read_beast_tip_dates <- function(xml_path) {
-  xml_document <- read_xml(xml_path)
-  taxa <- xml_find_all(xml_document, ".//taxon")
-  
-  if (length(taxa) == 0) {
-    stop("No taxon elements found in DTA XML: ", xml_path)
-  }
-  
-  get_taxon_date <- function(taxon_node) {
-    date_node <- xml_find_first(taxon_node, "./date")
-    date_value <- xml_attr(date_node, "value")
-    
-    if (is.na(date_value) || is.null(date_value)) {
-      date_value <- xml_text(date_node)
-    }
-    
-    as.numeric(date_value)
-  }
-  
-  tibble(
-    label = xml_attr(taxa, "id"),
-    beast_time = map_dbl(taxa, get_taxon_date)
-  ) |>
-    filter(!is.na(label), !is.na(beast_time)) |>
-    distinct(label, .keep_all = TRUE)
-}
-
-build_sample_data <- function(sampled_hosts, xml_path) {
-  tip_dates <- read_beast_tip_dates(xml_path)
-  
-  samples <- tibble(host_id = sampled_hosts) |>
-    left_join(tip_dates, by = c("host_id" = "label"))
-  
-  missing_dates <- samples |>
-    filter(is.na(beast_time)) |>
-    pull(host_id)
-  
-  if (length(missing_dates) > 0) {
-    stop(
-      "Sampling dates were not found in the DTA XML for: ",
-      paste(missing_dates, collapse = ", ")
-    )
-  }
-  
-  data.table(
-    hosts = samples$host_id,
-    times = samples$beast_time * days_per_year,
-    labels = samples$host_id
-  )
 }
 
 # -----------------------------------------------------------------------------
@@ -286,19 +231,31 @@ calculate_empirical_rates <- function(state_table, total_time, host_ids = NULL) 
   )
 }
 
-extract_retained_hosts <- function(sampled_tree) {
-  tree_data <- as_tibble(sampled_tree@data)
-  host_column <- first_existing_column(tree_data, c("host", "hosts.ID"))
-  
-  if (is.na(host_column)) {
-    stop("The sampled transmission tree does not contain a host column.")
+extract_retained_hosts <- function(reduced_tree, sampled_hosts, state_table) {
+  sampled_subtree <- keep.tip(reduced_tree, sampled_hosts)
+
+  retained_labels <- c(
+    sampled_subtree$tip.label,
+    sampled_subtree$node.label
+  )
+
+  retained_labels <- na.omit(retained_labels)
+  retained_hosts <- unique(sub("_[0-9]+$", "", retained_labels))
+
+  state_host_ids <- unique(as.character(state_table$hosts.ID))
+  missing_hosts <- setdiff(retained_hosts, state_host_ids)
+
+  if (length(missing_hosts) > 0) {
+    stop(
+      "Reduced-tree host labels not found in table.state: ",
+      paste(head(missing_hosts, 20), collapse = ", ")
+    )
   }
-  
-  tree_data |>
-    transmute(host_id = as.character(.data[[host_column]])) |>
-    filter(!is.na(host_id), host_id != "") |>
-    distinct() |>
-    pull(host_id)
+
+  list(
+    sampled_subtree = sampled_subtree,
+    retained_hosts = retained_hosts
+  )
 }
 
 # -----------------------------------------------------------------------------
@@ -357,11 +314,9 @@ reconstruct_dta_rates <- function(log_path, simulation_id, sampling_scheme, draw
     route = str_remove(rate_columns, "^location\\.rates\\.")
   ) |>
     mutate(
-      parts = str_split_fixed(route, fixed("."), 2),
-      origin = parts[, 1],
-      destination = parts[, 2]
-    ) |>
-    select(-parts)
+      origin = str_extract(route, "^[^.]+"),
+      destination = str_extract(route, "[^.]+$")
+    )
   
   state_names <- unique(c(pair_info$origin, pair_info$destination))
   state_count <- length(state_names)
@@ -482,8 +437,13 @@ simulation_directories <- tibble(
   filter(str_detect(simulation, "^[0-9]+$")) |> 
   arrange(as.integer(simulation))
 
+if (!is.null(requested_simulations)) {
+  simulation_directories <- simulation_directories |>
+    filter(simulation %in% requested_simulations)
+}
+
 if (nrow(simulation_directories) == 0) {
-  stop("No numbered simulation directories found under ", simulation_root)
+  stop("No requested numbered simulation directories found under ", simulation_root)
 }
 
 full_rate_results <- list()
@@ -502,12 +462,16 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
   message("Processing simulation ", simulation_id)
   
   tryCatch({
+    message("  Loading reduced Nosoi object")
     simulation_object <- readRDS(
       file.path(simulation_dir, "reduced_nosoi_sim.rds")
     )
-    state_table <- getTableState(simulation_object, pop = "A")
+
+    message("  Extracting state table")
+    state_table <- getTableState(simulation_object)
     total_simulation_time <- as.numeric(simulation_object$total.time)
     
+    message("  Calculating full-simulation rates")
     full_rates <- calculate_empirical_rates(
       state_table = state_table,
       total_time = total_simulation_time
@@ -519,7 +483,11 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
     full_preference_results[[length(full_preference_results) + 1]] <- full_rates$preferences |>
       mutate(simulation = simulation_id, .before = 1)
     
-    full_tree <- getTransmissionTree(simulation_object)
+    message("  Loading reduced transmission tree")
+    reduced_tree <- ape::read.tree(
+      file.path(simulation_dir, "reduced_tree.nwk")
+    )
+    
     sample_table <- read_sample_table(
       file.path(simulation_dir, "sample_table.csv")
     )
@@ -543,28 +511,28 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
           stop("No sampled hosts found for ", analysis_id)
         }
         
-        xml_path <- find_analysis_xml(simulation_dir, analysis_id)
         dta_log_path <- find_analysis_log(simulation_dir, analysis_id)
-        
-        samples <- build_sample_data(selected_hosts, xml_path)
-        
-        sampled_tree <- sampleTransmissionTree(
-          nosoiInf = simulation_object,
-          tree = full_tree,
-          samples = samples
+
+        missing_sampled_tips <- setdiff(
+          selected_hosts,
+          reduced_tree$tip.label
         )
-        
-        sampled_tip_labels <- as.character(sampled_tree@phylo$tip.label)
-        missing_sampled_tips <- setdiff(selected_hosts, sampled_tip_labels)
         if (length(missing_sampled_tips) > 0) {
           stop(
-            "Sampled tree is missing selected tips: ",
+            "Reduced tree is missing selected tips: ",
             paste(missing_sampled_tips, collapse = ", ")
           )
         }
+
+        message("    Pruning reduced transmission tree")
+        sampled_tree_result <- extract_retained_hosts(
+          reduced_tree = reduced_tree,
+          sampled_hosts = selected_hosts,
+          state_table = state_table
+        )
+        retained_hosts <- sampled_tree_result$retained_hosts
         
-        retained_hosts <- extract_retained_hosts(sampled_tree)
-        
+        message("    Calculating sampled-tree rates")
         sampled_tree_rates <- calculate_empirical_rates(
           state_table = state_table,
           total_time = total_simulation_time,
@@ -593,6 +561,7 @@ for (directory_index in seq_len(nrow(simulation_directories))) {
             .before = 1
           )
         
+        message("    Reconstructing DTA rates")
         dta_results <- reconstruct_dta_rates(
           log_path = dta_log_path,
           simulation_id = simulation_id,
