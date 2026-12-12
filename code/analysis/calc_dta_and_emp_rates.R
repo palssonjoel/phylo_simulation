@@ -302,8 +302,8 @@ reconstruct_dta_rates <- function(log_path, simulation_id, sampling_scheme, draw
     c("location.clock.rate", "location.rate", "location.meanRate")
   )
   
-  if (length(rate_columns) != 72) {
-    stop("Expected 72 location-rate columns, found ", length(rate_columns))
+  if (length(rate_columns) == 0) {
+    stop("No location-rate columns found in ", log_path)
   }
   if (is.na(clock_column)) {
     stop("No location clock-rate column found in ", log_path)
@@ -317,9 +317,24 @@ reconstruct_dta_rates <- function(log_path, simulation_id, sampling_scheme, draw
       origin = str_extract(route, "^[^.]+"),
       destination = str_extract(route, "[^.]+$")
     )
-  
+
   state_names <- unique(c(pair_info$origin, pair_info$destination))
   state_count <- length(state_names)
+
+  expected_rate_count <- state_count * (state_count - 1)
+  if (length(rate_columns) != expected_rate_count) {
+    stop(
+      "Found ", length(rate_columns),
+      " location-rate columns for ", state_count,
+      " states, but expected ", expected_rate_count,
+      ". Check the route column names in ", log_path
+    )
+  }
+
+  if (state_count == 10) {
+    message("    DTA model contains 10 states, including Romania")
+  }
+
   state_frequencies <- rep(1 / state_count, state_count)
   names(state_frequencies) <- state_names
   
