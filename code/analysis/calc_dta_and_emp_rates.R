@@ -471,14 +471,15 @@ reconstruct_dta_rates <- function(log_path, simulation_id, sampling_scheme, draw
 # Main loop
 # -----------------------------------------------------------------------------
 
-simulation_directories <- list.dirs(
-  simulation_root,
-  full.names = TRUE,
-  recursive = FALSE
-) |>
-  tibble(path = .) |>
-  mutate(simulation = basename(path)) |>
-  filter(str_detect(simulation, "^[0-9]+$")) |>
+simulation_directories <- tibble(
+  path = list.dirs(
+    simulation_root,
+    full.names = TRUE,
+    recursive = FALSE
+  )
+) |> 
+  mutate(simulation = basename(path)) |> 
+  filter(str_detect(simulation, "^[0-9]+$")) |> 
   arrange(as.integer(simulation))
 
 if (nrow(simulation_directories) == 0) {
