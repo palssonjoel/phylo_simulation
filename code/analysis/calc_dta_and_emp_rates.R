@@ -434,28 +434,77 @@ calculate_sampled_tree_edge_rates <- function(
 # DTA absolute-rate reconstruction
 # -----------------------------------------------------------------------------
 
-summarise_posterior_matrix <- function(sample_matrix, pair_info, value_name) {
+summarise_posterior_matrix <- function(
+    sample_matrix,
+    pair_info,
+    value_name
+) {
+  quantile_levels <- c(
+    0.10,
+    0.25,
+    0.50,
+    0.75,
+    0.90
+  )
+  
+  posterior_quantiles <- apply(
+    sample_matrix,
+    2,
+    quantile,
+    probs = quantile_levels,
+    na.rm = TRUE,
+    names = FALSE
+  )
+  
   tibble(
     origin = pair_info$origin,
     destination = pair_info$destination,
-    !!paste0(value_name, "_mean") := colMeans(sample_matrix, na.rm = TRUE),
-    !!paste0(value_name, "_median") := apply(sample_matrix, 2, median, na.rm = TRUE),
-    !!paste0(value_name, "_lower_95") := apply(
-      sample_matrix,
-      2,
-      quantile,
-      probs = 0.025,
-      na.rm = TRUE,
-      names = FALSE
-    ),
-    !!paste0(value_name, "_upper_95") := apply(
-      sample_matrix,
-      2,
-      quantile,
-      probs = 0.975,
-      na.rm = TRUE,
-      names = FALSE
-    )
+    
+    !!paste0(value_name, "_mean") :=
+      colMeans(sample_matrix, na.rm = TRUE),
+    
+    !!paste0(value_name, "_median") :=
+      apply(
+        sample_matrix,
+        2,
+        median,
+        na.rm = TRUE
+      ),
+    
+    !!paste0(value_name, "_q10") :=
+      posterior_quantiles[1, ],
+    
+    !!paste0(value_name, "_q25") :=
+      posterior_quantiles[2, ],
+    
+    !!paste0(value_name, "_q50") :=
+      posterior_quantiles[3, ],
+    
+    !!paste0(value_name, "_q75") :=
+      posterior_quantiles[4, ],
+    
+    !!paste0(value_name, "_q90") :=
+      posterior_quantiles[5, ],
+    
+    !!paste0(value_name, "_lower_95") :=
+      apply(
+        sample_matrix,
+        2,
+        quantile,
+        probs = 0.025,
+        na.rm = TRUE,
+        names = FALSE
+      ),
+    
+    !!paste0(value_name, "_upper_95") :=
+      apply(
+        sample_matrix,
+        2,
+        quantile,
+        probs = 0.975,
+        na.rm = TRUE,
+        names = FALSE
+      )
   )
 }
 
