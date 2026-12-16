@@ -332,6 +332,16 @@ def analyze_dataset(
                 )
             )
             
+            if (
+                inferred_state is not None
+                and not pd.isna(inferred_state)
+                and selected_state_probability is not None
+                and not pd.isna(selected_state_probability)
+            ):
+                probability_lookup[inferred_state] = (
+                    selected_state_probability
+                )
+            
             if true_state == inferred_state:
                 p_true_state = selected_state_probability
             elif true_state in probability_lookup:
@@ -412,7 +422,10 @@ def analyze_dataset(
         }
 
         for state in all_states:
-            record[state_column_name(state)] = meta.get(state, pd.NA)
+            record[state_column_name(state)] = probability_lookup.get(
+                state,
+                pd.NA,
+                )
 
         matches.append(record)
 
@@ -568,6 +581,15 @@ def analyze_dataset(
         
     proximal_results = pd.DataFrame(proximal_migration)
     
+    n_with_p_true_state = results_df[
+        "p_true_state"
+    ].notna().sum()
+    
+    fraction_with_p_true_state = (
+        n_with_p_true_state /
+        len(results_df)
+    )
+    
     # Generate summary
     summary = {
         "simulation_id": simulation_id,
@@ -645,7 +667,7 @@ def main():
         consensus_tree_path=args.consensus_tree,
         true_tree_path=args.true_tree,
         host_table_path=args.host_table,
-        output_dir=args.output_dir,
+for        output_dir=args.output_dir,
         simulation_id=args.simulation_id,
         tool=args.tool,
         sampling_scheme=args.sampling_scheme,
