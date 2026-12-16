@@ -667,7 +667,7 @@ def main():
         consensus_tree_path=args.consensus_tree,
         true_tree_path=args.true_tree,
         host_table_path=args.host_table,
-for        output_dir=args.output_dir,
+        output_dir=args.output_dir,
         simulation_id=args.simulation_id,
         tool=args.tool,
         sampling_scheme=args.sampling_scheme,
