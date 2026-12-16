@@ -52,7 +52,7 @@ def read_host_states(host_table_path):
     ) as handle:
         reader = csv.DictReader(handle)
 
-        required_columns = {"hosts.ID", "inf.in"}
+        required_columns = {"hosts.ID", "current.in"}
         missing_columns = required_columns - set(reader.fieldnames or [])
         if missing_columns:
             raise ValueError(
@@ -66,7 +66,7 @@ def read_host_states(host_table_path):
             # Remove surrounding single or double quotes
             host_id = host_id.strip("'\"")
             
-            state = (row["inf.in"] or "").strip()
+            state = (row["current.in"] or "").strip()
 
             if host_id and state:
                 host_states[host_id] = state
