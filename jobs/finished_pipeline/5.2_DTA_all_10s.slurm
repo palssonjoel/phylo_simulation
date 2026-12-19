@@ -4,7 +4,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G
-#SBATCH --array=1-80%40
+#SBATCH --array=1-80%20
 #SBATCH --output=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10s/logs/dta_mcmc/dta_mcmc_%A_%a.out
 #SBATCH --error=/dpssi/data/Projects/inf_fluzoomark/proj/JOELP/phylo_simulation_clean/output/sim_10y_10s/logs/dta_mcmc/dta_mcmc_%A_%a.err
 #SBATCH --partition=notimelimit
@@ -19,7 +19,7 @@ RUN_DIR="${PROJECT}/output/sim_10y_10s"
 
 N_REPS=2
 
-BEAST=~/software/BEASTv10.5.0/bin//beast
+BEAST=~/software/BEASTv10.5.0/bin/beast
 
 # --------------------------------------------------
 # Find all XML files
