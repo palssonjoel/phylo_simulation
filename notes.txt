@@ -261,6 +261,16 @@ Prop CTMC still running. At this rate, I'm not sure I'll have much time to run M
  
 The rest are good.
 
+## 12-12-2026:
+The plan was to analyze two things: 
+ - State reconstruction accuracy
+ - Proximal migration accuracy
+ 
+The first has been implemented and works. For each node in the summary trees, its children are extracted and their MRCA in the transmission tree are pulled. This state is checked, and compared against the node state. This is how the accuracy is determined.
+
+For the proximal migration accuracy, I ran into issues. The transmission tree nodes encodes the infector, but I'm not sure that this is the correct "true" host state to compare against. Instead, what I'm now attempting is to, similarly to the impact and mitigation of sampling bais paper, compare the migration rates. How well are the migration rates estimated by the phylogenetic tools. Unfortunately for me, I didn't set up CTMC to infer the state counts in the entire tree. 
+
+What I do have are the location rates between each state pair. I can get rates by calculating the empirical counts for each pair and divide by the total time spent in the "from" state. However, the location rates in the CTMC output are subject to normalization and are thus not directly comparable. In truth, I don't fully understand the normalization step
 
 
 

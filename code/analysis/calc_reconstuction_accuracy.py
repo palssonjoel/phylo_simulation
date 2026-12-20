@@ -383,7 +383,7 @@ def analyze_dataset(
                 inferred_state == true_state
             )
         
-        if method == "dta":
+        if method == "mascot":
             print("True state:", repr(true_state))
             print("Inferred state:", repr(inferred_state))
             print(
