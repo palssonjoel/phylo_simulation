@@ -291,17 +291,24 @@ def analyze_dataset(
         
         # Annoyingly, MASCOT and CTMC (DTA) don't use same naming schemes
         if method == "mascot":
-            inferred_state = meta.get(
-                "max",
-                pd.NA,
-            )
-            p_true_state = meta.get(
-                true_state,
-                pd.NA,
-            )
-            max_probability = meta.get(
-                "max.prob",
-                pd.NA,
+            inferred_state = meta.get("max", pd.NA)
+        
+            p_true_state = meta.get(true_state, pd.NA)
+        
+            max_probability = meta.get("max.prob", pd.NA)
+        
+            selected_state_probability = max_probability
+        
+            probability_lookup = {
+                state: meta.get(state, pd.NA)
+                for state in all_states
+            }
+        
+            top_states = (inferred_state,) if pd.notna(inferred_state) else ()
+            top_state_probabilities = (
+                (max_probability,)
+                if pd.notna(max_probability)
+                else ()
             )
         
         elif method == "dta":
