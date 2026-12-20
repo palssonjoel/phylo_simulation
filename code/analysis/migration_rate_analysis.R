@@ -42,7 +42,20 @@ dta_rates <- read.csv("output/sim_10y_10s/results/all/rate_comparisons.csv") |>
       "sampling_scheme",
       "draw"
     )
+  ) |> 
+  mutate(
+    tool = "CTMC"
+    ) 
+
+mascot_rates <- read.csv("output/sim_10y_5s/results/migration_rates/mascot_rate_comparisons.csv") |> 
+  mutate(
+    tool = "MASCOT"
   )
+
+all_rates <- bind_rows(
+  dta_rates,
+  mascot_rates
+)
 
 ################################################################################
 # Prep data
@@ -61,8 +74,18 @@ dta_rate_comparisons_common <- dta_rates |>
     quantile = ntile(full_rate_per_year , n=4)
   )
 
-dta_rate_comparisons_common |>
-  group_by(sampling_scheme) |>
+mascot_rates_comparisons <- mascot_rates |> 
+  mutate(
+    quantile = ntile(full_rate_per_year , n=4)
+  )
+
+all_rates_comparisons <- bind_rows(
+  dta_rate_comparisons_common,
+  mascot_rates_comparisons
+)
+
+all_rates_comparisons |>
+  group_by(sampling_scheme, tool) |>
   summarise(
     n_sampled = sum(
       is.finite(dta_rate_per_year_median) &
@@ -109,12 +132,12 @@ dta_rate_comparisons_common |>
 # 
 # Generally, medians will be used as it's les susceptible to extremes.
 
-tau_by_replicate <- dta_rate_comparisons_common |>
+tau_by_replicate <- all_rates_comparisons |>
   filter(
     is.finite(full_rate_per_year),
     is.finite(dta_rate_per_year_median)
   ) |>
-  group_by(simulation, sampling_scheme, draw) |>
+  group_by(simulation, sampling_scheme, draw, tool) |>
   summarise(
     n_routes_full_vs_dta = sum(
       complete.cases(

@@ -1029,6 +1029,13 @@ rate_comparisons <- mascot_rates |>
     destination,
     mascot_rate_per_year_median,
     mascot_rate_per_year_mean,
+    
+    mascot_rate_per_year_q10,
+    mascot_rate_per_year_q25,
+    mascot_rate_per_year_q50,
+    mascot_rate_per_year_q75,
+    mascot_rate_per_year_q90,
+    
     mascot_rate_per_year_lower_95,
     mascot_rate_per_year_upper_95
   ) |>

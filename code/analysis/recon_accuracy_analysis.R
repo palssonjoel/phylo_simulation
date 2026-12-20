@@ -6,14 +6,27 @@ library(ggpubr)
 
 dta_accuracy <- read.csv("output/sim_10y_10s/results/recon_accuracy/all_node_results.csv") |> 
   mutate(
-    is_correct = case_when(
-      is.na(p_true_state) ~ NA
-    )
+    #is_correct = case_when(
+    #  is.na(p_true_state) ~ NA
+    #),
+    tool = "CTMC"
   )
+
+mascot_accuracy <- read.csv("output/sim_10y_5s/results/recon_accuracy/all_node_results.csv") |> 
+  mutate(
+    #is_correct = case_when(
+    #  is.na(p_true_state) ~ NA
+    #),
+    tool = "MASCOT",
+    sampling_scheme = coalesce(sampling_scheme, "biased")
+  )
+
+all_accuracy <- bind_rows(dta_accuracy, 
+                          mascot_accuracy)
 #prox_accuracy <- read.csv("output/sim_10y_10s/results/recon_accuracy/all_prox_results.csv")
 
 # Summarize all data
-confidence <- dta_accuracy |>
+confidence <- all_accuracy |>
   filter(
     is.finite(p_true_state),
     is.finite(relative_score)
@@ -52,8 +65,7 @@ confidence <- dta_accuracy |>
   ) 
 
 # Summarize successful reconstructions only
-
-confidence_correct <- dta_accuracy |>
+confidence_correct <- all_accuracy |>
   filter(
     is_correct == 0,
     is.finite(p_true_state),
@@ -109,10 +121,11 @@ confidence_corr_long <- make_long(confidence_correct)
 
 confidence_long |> 
   filter(when_any(variable == "mean_p_true_state", 
-                  variable == "mean_relative_score")) |> 
+                  variable == "mean_relative_score"),
+         !is.na(sampling_scheme)) |> 
   ggplot(
     aes(
-      variable, score, fill = sampling_scheme
+      sampling_scheme, score, fill = tool
     )
   ) +
   geom_violin() +
@@ -127,8 +140,8 @@ confidence_long |>
   stat_compare_means() +
   labs(
     title = "CTMC state reconstruction accuracy"
-  )#+
-  #facet_wrap("tool")
+  ) +
+  facet_wrap("variable")
   
 
 confidence_corr_long |> 
@@ -151,8 +164,8 @@ confidence_corr_long |>
   stat_compare_means() +
   labs(
     title = "CTMC correc state posterior probability"
-  )#+
-#facet_wrap("tool")
+  ) +
+  facet_wrap("tool")
 
 ################################################################################
 # Conditional probability heatmap
