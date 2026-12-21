@@ -668,26 +668,71 @@ reconstruct_mascot_rates <- function(
   }
 
   rate_matrix_dimension <- nrow(forward_pair_info)
-
-  forward_rate_samples <- t(vapply(seq_len(nrow(posterior)), function(row_index) {
-    backward_values <- as.numeric(
-      posterior[row_index, forward_pair_info$backward_column, drop = TRUE]
+  
+  # Raw backward rates.
+  #
+  # For a forward route A -> B, this retrieves:
+  # b_migrationConstant.B_to_A
+  backward_rate_samples <- t(
+    vapply(
+      seq_len(nrow(posterior)),
+      function(row_index) {
+        as.numeric(
+          posterior[
+            row_index,
+            forward_pair_info$backward_column,
+            drop = TRUE
+          ]
+        )
+      },
+      numeric(rate_matrix_dimension)
     )
-    origin_ne_values <- as.numeric(
-      posterior[row_index, forward_pair_info$origin_ne_column, drop = TRUE]
+  )
+  
+  # Effective population-size correction:
+  #
+  # forward A -> B =
+  # backward B -> A * Ne[B] / Ne[A]
+  ne_ratio_samples <- t(
+    vapply(
+      seq_len(nrow(posterior)),
+      function(row_index) {
+        origin_ne_values <- as.numeric(
+          posterior[
+            row_index,
+            forward_pair_info$origin_ne_column,
+            drop = TRUE
+          ]
+        )
+        
+        destination_ne_values <- as.numeric(
+          posterior[
+            row_index,
+            forward_pair_info$destination_ne_column,
+            drop = TRUE
+          ]
+        )
+        
+        destination_ne_values / origin_ne_values
+      },
+      numeric(rate_matrix_dimension)
     )
-    destination_ne_values <- as.numeric(
-      posterior[row_index, forward_pair_info$destination_ne_column, drop = TRUE]
-    )
-
-    backward_values * destination_ne_values / origin_ne_values
-  }, numeric(rate_matrix_dimension)))
-
+  )
+  
+  # Reconstructed forward rates
+  forward_rate_samples <- (
+    backward_rate_samples *
+      ne_ratio_samples
+  )
+  
   pair_labels <- paste(
     forward_pair_info$origin,
     forward_pair_info$destination,
     sep = "__"
   )
+  
+  colnames(backward_rate_samples) <- pair_labels
+  colnames(ne_ratio_samples) <- pair_labels
   colnames(forward_rate_samples) <- pair_labels
 
   mascot_rate_summary <- summarise_posterior_matrix(
@@ -700,6 +745,44 @@ reconstruct_mascot_rates <- function(
       sampling_scheme = sampling_scheme,
       draw = draw,
       .before = 1
+    )
+  
+  backward_rate_summary <- summarise_posterior_matrix(
+    backward_rate_samples,
+    forward_pair_info,
+    "mascot_backward_rate"
+  ) |>
+    select(
+      origin,
+      destination,
+      mascot_backward_rate_median
+    )
+  
+  ne_ratio_summary <- summarise_posterior_matrix(
+    ne_ratio_samples,
+    forward_pair_info,
+    "mascot_ne_ratio"
+  ) |>
+    select(
+      origin,
+      destination,
+      mascot_ne_ratio_median
+    )
+  
+  mascot_rate_summary <- mascot_rate_summary |>
+    left_join(
+      backward_rate_summary,
+      by = c(
+        "origin",
+        "destination"
+      )
+    ) |>
+    left_join(
+      ne_ratio_summary,
+      by = c(
+        "origin",
+        "destination"
+      )
     )
 
   preference_samples <- forward_rate_samples
@@ -1029,6 +1112,9 @@ rate_comparisons <- mascot_rates |>
     destination,
     mascot_rate_per_year_median,
     mascot_rate_per_year_mean,
+    
+    mascot_backward_rate_median,
+    mascot_ne_ratio_median,
     
     mascot_rate_per_year_q10,
     mascot_rate_per_year_q25,
