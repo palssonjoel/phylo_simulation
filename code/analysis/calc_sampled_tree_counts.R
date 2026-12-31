@@ -224,7 +224,7 @@ node_times <- build_node_times(host_table)
 sample_table <- readr::read_csv(
   file.path(simulation_dir, "sample_table.csv"),
   show_col_types = FALSE,
-  name_repair = "minimal"
+  name_repair = "unique"
 ) |>
   transmute(
     sampled_host = as.character(hosts.ID),
