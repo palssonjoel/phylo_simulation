@@ -110,9 +110,10 @@ count_state_transitions <- function(filtered_state_table) {
     )
 }
 
-results <- list()
-diagnostics <- list()
-errors <- list()
+acc <- new.env(parent = emptyenv())
+acc$results <- list()
+acc$diagnostics <- list()
+acc$errors <- list()
 
 for (condition_index in seq_len(nrow(sampling_conditions))) {
   current_scheme <- sampling_conditions$sampling_scheme[[condition_index]]
@@ -200,7 +201,7 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
     ) |>
       filter(origin != destination)
     
-    results[[length(results) + 1]] <<- all_routes |>
+    acc$results[[length(acc$results) + 1]] <- all_routes |>
       left_join(transition_counts, by = c("origin", "destination")) |>
       mutate(
         simulation = as.integer(simulation_id),
@@ -218,7 +219,7 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
         true_counts
       )
     
-    diagnostics[[length(diagnostics) + 1]] <<- tibble(
+    acc$diagnostics[[length(acc$diagnostics) + 1]] <- tibble(
       simulation = as.integer(simulation_id),
       sampling_scheme = current_scheme,
       draw = current_draw,
@@ -230,7 +231,7 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
       n_movement_events = sum(transition_counts$true_counts)
     )
   }, error = function(error) {
-    errors[[length(errors) + 1]] <<- tibble(
+    acc$errors[[length(acc$errors) + 1]] <- tibble(
       simulation = as.integer(simulation_id),
       sampling_scheme = current_scheme,
       draw = current_draw,
@@ -243,8 +244,8 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
   })
 }
 
-if (length(results) == 0) {
-  error_table <- bind_rows(errors) |>
+if (length(acc$results) == 0) {
+  error_table <- bind_rows(acc$errors) |>
     arrange(simulation, sampling_scheme, draw)
   write_csv(
     error_table,
@@ -261,13 +262,13 @@ if (length(results) == 0) {
   )
 }
 
-sampled_counts <- bind_rows(results) |>
+sampled_counts <- bind_rows(acc$results) |>
   arrange(simulation, sampling_scheme, draw, origin, destination)
 
-diagnostic_table <- bind_rows(diagnostics) |>
+diagnostic_table <- bind_rows(acc$diagnostics) |>
   arrange(simulation, sampling_scheme, draw)
 
-error_table <- bind_rows(errors) |>
+error_table <- bind_rows(acc$errors) |>
   arrange(simulation, sampling_scheme, draw)
 
 write_csv(
