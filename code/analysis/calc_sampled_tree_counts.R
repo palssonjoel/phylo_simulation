@@ -201,41 +201,52 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
     ) |>
       filter(origin != destination)
     
-    acc$results[[length(acc$results) + 1]] <- all_routes |>
-      left_join(transition_counts, by = c("origin", "destination")) |>
-      mutate(
+    acc$results <- append(
+      acc$results,
+      list(
+        all_routes |>
+          left_join(transition_counts, by = c("origin", "destination")) |>
+          mutate(
+            simulation = as.integer(simulation_id),
+            sampling_scheme = current_scheme,
+            draw = current_draw,
+            true_counts = replace_na(true_counts, 0L),
+            .before = 1
+          ) |>
+          select(
+            simulation,
+            sampling_scheme,
+            draw,
+            origin,
+            destination,
+            true_counts
+          )
+      )
+    )
+    
+    acc$diagnostics <- append(
+      acc$diagnostics,
+      list(tibble(
         simulation = as.integer(simulation_id),
         sampling_scheme = current_scheme,
         draw = current_draw,
-        true_counts = replace_na(true_counts, 0L),
-        .before = 1
-      ) |>
-      select(
-        simulation,
-        sampling_scheme,
-        draw,
-        origin,
-        destination,
-        true_counts
-      )
-    
-    acc$diagnostics[[length(acc$diagnostics) + 1]] <- tibble(
-      simulation = as.integer(simulation_id),
-      sampling_scheme = current_scheme,
-      draw = current_draw,
-      n_sampled_hosts = length(sampled_hosts),
-      n_retained_hosts = length(retained_host_ids),
-      mrca_label = mrca_label,
-      mrca_host_id = mrca_host_id,
-      n_repeated_hosts = nrow(repeated_host_summary),
-      n_movement_events = sum(transition_counts$true_counts)
+        n_sampled_hosts = length(sampled_hosts),
+        n_retained_hosts = length(retained_host_ids),
+        mrca_label = mrca_label,
+        mrca_host_id = mrca_host_id,
+        n_repeated_hosts = nrow(repeated_host_summary),
+        n_movement_events = sum(transition_counts$true_counts)
+      ))
     )
   }, error = function(error) {
-    acc$errors[[length(acc$errors) + 1]] <- tibble(
-      simulation = as.integer(simulation_id),
-      sampling_scheme = current_scheme,
-      draw = current_draw,
-      error = conditionMessage(error)
+    acc$errors <- append(
+      acc$errors,
+      list(tibble(
+        simulation = as.integer(simulation_id),
+        sampling_scheme = current_scheme,
+        draw = current_draw,
+        error = conditionMessage(error)
+      ))
     )
     warning(
       "Skipping ", condition_id, ": ", conditionMessage(error),
@@ -245,8 +256,17 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
 }
 
 if (length(acc$results) == 0) {
-  error_table <- bind_rows(acc$errors) |>
-    arrange(simulation, sampling_scheme, draw)
+  error_table <- if (length(acc$errors) == 0) {
+    tibble(
+      simulation = integer(),
+      sampling_scheme = character(),
+      draw = integer(),
+      error = character()
+    )
+  } else {
+    bind_rows(acc$errors) |>
+      arrange(simulation, sampling_scheme, draw)
+  }
   write_csv(
     error_table,
     file.path(
@@ -268,8 +288,17 @@ sampled_counts <- bind_rows(acc$results) |>
 diagnostic_table <- bind_rows(acc$diagnostics) |>
   arrange(simulation, sampling_scheme, draw)
 
-error_table <- bind_rows(acc$errors) |>
-  arrange(simulation, sampling_scheme, draw)
+error_table <- if (length(acc$errors) == 0) {
+  tibble(
+    simulation = integer(),
+    sampling_scheme = character(),
+    draw = integer(),
+    error = character()
+  )
+} else {
+  bind_rows(acc$errors) |>
+    arrange(simulation, sampling_scheme, draw)
+}
 
 write_csv(
   sampled_counts,
