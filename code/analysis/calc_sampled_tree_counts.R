@@ -38,7 +38,8 @@ if (!dir.exists(simulation_dir)) {
 results_dir <- file.path(
   simulation_root,
   "results",
-  "migration_counts"
+  "migration_counts",
+  "sim_sampled_counts"
 )
 dir.create(results_dir, recursive = TRUE, showWarnings = FALSE)
 

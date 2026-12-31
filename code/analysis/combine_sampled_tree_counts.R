@@ -19,7 +19,8 @@ simulation_root <- normalizePath(arguments[[1]], mustWork = TRUE)
 results_dir <- file.path(
   simulation_root,
   "results",
-  "migration_counts"
+  "migration_counts",
+  "sim_sampled_counts"
 )
 
 input_files <- list.files(
@@ -38,6 +39,12 @@ combined <- lapply(input_files, function(path) {
   bind_rows() |>
   arrange(simulation, sampling_scheme, draw, origin, destination)
 
-output_path <- file.path(results_dir, "sampled_tree_counts.csv")
+out_dir <- results_dir <- file.path(
+  simulation_root,
+  "results",
+  "migration_counts"
+)
+
+output_path <- file.path(out_dir, "sampled_tree_counts.csv")
 write_csv(combined, output_path, na = "NA")
 message("Wrote ", nrow(combined), " rows to ", output_path)
