@@ -61,8 +61,10 @@ find_dta_log <- function(simulation_dir, analysis_id) {
       !str_detect(basename(log_files), fixed("location.rates"))
   ]
 
+  # Warn if file is missing, but since low ess outputs are removed/renamed
+  # and should be excluded, some missing files is expected
   if (length(matches) != 1) {
-    stop(
+    warning(
       "Expected one combined DTA log for ", analysis_id,
       ", found: ", paste(basename(matches), collapse = ", "),
       " in ", log_dir

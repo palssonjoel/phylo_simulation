@@ -69,9 +69,11 @@ find_mascot_log <- function(simulation_dir, analysis_id) {
   matches <- log_files[
     str_detect(basename(log_files), fixed(expected_prefix))
   ]
-
+  
+  # Warn if file is missing, but since low ess outputs are removed/renamed
+  # and should be excluded, some missing files is expected
   if (length(matches) != 1) {
-    stop(
+    warning(
       "Expected one MASCOT log for ", analysis_id,
       ", found: ", paste(basename(matches), collapse = ", "),
       " in ", log_dir
