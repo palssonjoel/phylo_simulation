@@ -78,6 +78,7 @@ find_mascot_log <- function(simulation_dir, analysis_id) {
       ", found: ", paste(basename(matches), collapse = ", "),
       " in ", log_dir
     )
+    return(NULL)
   }
 
   matches[[1]]
@@ -201,6 +202,13 @@ for (simulation_index in seq_len(nrow(simulation_directories))) {
     analysis_id <- paste(sampling_scheme, draw, sep = "_")
 
     log_path <- find_mascot_log(simulation_dir, analysis_id)
+    
+    # Null is expected for missing files which are removed due to low ess
+    if (is.null(log_path)) {
+      message("SKipping...")
+      next
+    }
+    
     message("  ", analysis_id, ": ", basename(log_path))
 
     results[[length(results) + 1]] <- extract_count_summary(
