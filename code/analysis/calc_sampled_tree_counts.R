@@ -3,11 +3,6 @@
 # Calculate true route-specific movement counts for the sampled transmission
 # subtree of one Nosoi simulation.
 #
-# The tree is used to identify the sampled subtree and its MRCA. Migration
-# events are counted from consecutive state_table rows for hosts in that
-# subtree. Internal tree labels have the form H-hostID_count, so the host ID
-# is everything before the final underscore.
-#
 # Usage:
 #   Rscript calc_sampled_tree_counts.R <simulation_root> <simulation_id>
 
@@ -74,10 +69,17 @@ full_tree <- ape::read.tree(
   file.path(simulation_dir, "reduced_tree.nwk")
 )
 
+# Precompute node times and parent lookup on full_tree
+root_time <- min(state_table$time.from, na.rm = TRUE)
+full_node_times <- root_time + ape::node.depth.edgelength(full_tree)
+full_labels <- c(full_tree$tip.label, full_tree$node.label)
+full_label_to_node <- setNames(seq_along(full_labels), full_labels)
+full_parent_of <- integer(length(full_labels))
+full_parent_of[full_tree$edge[, 2]] <- full_tree$edge[, 1]
+
 sample_table <- readr::read_csv(
   file.path(simulation_dir, "sample_table.csv"),
   show_col_types = FALSE,
-  # sample_table.csv has an unnamed first index column.
   name_repair = "unique"
 ) |>
   transmute(
@@ -90,26 +92,6 @@ sample_table <- readr::read_csv(
 sampling_conditions <- sample_table |>
   distinct(sampling_scheme, draw) |>
   arrange(sampling_scheme, draw)
-
-count_state_transitions <- function(filtered_state_table) {
-  filtered_state_table |>
-    arrange(hosts.ID, time.from, time.to) |>
-    group_by(hosts.ID) |>
-    mutate(
-      previous_state = lag(state)
-    ) |>
-    ungroup() |>
-    filter(
-      !is.na(previous_state),
-      !is.na(state),
-      previous_state != state
-    ) |>
-    count(
-      origin = previous_state,
-      destination = state,
-      name = "true_counts"
-    )
-}
 
 acc <- new.env(parent = emptyenv())
 acc$results <- list()
@@ -148,52 +130,64 @@ for (condition_index in seq_len(nrow(sampling_conditions))) {
       stop("Fewer than two sampled tips remain after pruning")
     }
     
-    n_tips <- length(sampled_tree$tip.label)
-    internal_labels <- sampled_tree$node.label
-    if (is.null(internal_labels)) {
+    if (is.null(sampled_tree$node.label)) {
       stop("The reduced tree has no internal node labels")
     }
     
-    all_node_labels <- c(sampled_tree$tip.label, internal_labels)
-    all_node_is_tip <- c(
-      rep(TRUE, n_tips),
-      rep(FALSE, length(internal_labels))
-    )
+    sampled_labels <- c(sampled_tree$tip.label, sampled_tree$node.label)
     
-    mrca_node <- ape::getMRCA(
-      sampled_tree,
-      sampled_tree$tip.label
-    )
-    if (is.na(mrca_node)) {
-      stop("Could not identify the sampled-tree MRCA")
+    # Walk up full_tree for every edge in sampled_tree to recover unsampled intermediate hosts
+    segment_list <- vector("list", nrow(sampled_tree$edge))
+    for (e in seq_len(nrow(sampled_tree$edge))) {
+      u_full <- full_label_to_node[[sampled_labels[[sampled_tree$edge[e, 1]]]]]
+      v_full <- full_label_to_node[[sampled_labels[[sampled_tree$edge[e, 2]]]]]
+      
+      path_nodes <- integer()
+      curr <- v_full
+      while (curr != 0L && curr != u_full) {
+        path_nodes <- c(curr, path_nodes)
+        curr <- full_parent_of[[curr]]
+      }
+      if (curr != u_full) {
+        stop("Failed to trace ancestor path between ", u_full, " and ", v_full)
+      }
+      path_nodes <- c(u_full, path_nodes)
+      
+      parent_nodes <- path_nodes[-length(path_nodes)]
+      child_nodes  <- path_nodes[-1]
+      
+      segment_list[[e]] <- tibble(
+        sampled_edge = e,
+        parent_node  = parent_nodes,
+        child_node   = child_nodes,
+        hosts.ID     = sub("_[^_]+$", "", full_labels[parent_nodes]),
+        seg_from     = full_node_times[parent_nodes],
+        seg_to       = full_node_times[child_nodes]
+      )
     }
     
-    mrca_label <- all_node_labels[[mrca_node]]
+    branch_host_segments <- bind_rows(segment_list)
+    
+    # Count all state transitions overlapping each exact branch segment
+    transition_counts <- state_table |>
+      inner_join(branch_host_segments, by = "hosts.ID", relationship = "many-to-many") |>
+      filter(time.from < seg_to, time.to > seg_from) |>
+      arrange(sampled_edge, seg_from, time.from, time.to) |>
+      group_by(sampled_edge) |>
+      mutate(previous_state = lag(state)) |>
+      ungroup() |>
+      filter(!is.na(previous_state), previous_state != state) |>
+      count(origin = previous_state, destination = state, name = "true_counts")
+    
+    # Keep diagnostic fields compatible with your existing diagnostics output
+    mrca_node <- ape::getMRCA(sampled_tree, sampled_tree$tip.label)
+    mrca_label <- sampled_labels[[mrca_node]]
     mrca_host_id <- sub("_[^_]+$", "", mrca_label)
-    
-    retained_host_ids <- unique(
-      sub("_[^_]+$", "", as.character(all_node_labels))
-    )
-    
-    retained_state_table <- state_table |>
-      filter(hosts.ID %in% retained_host_ids)
-    
-    if (nrow(retained_state_table) == 0) {
-      stop("No state_table rows found for sampled-subtree hosts")
-    }
-    
-    repeated_host_summary <- retained_state_table |>
+    retained_host_ids <- unique(branch_host_segments$hosts.ID)
+    repeated_host_summary <- state_table |>
+      filter(hosts.ID %in% retained_host_ids) |>
       count(hosts.ID, name = "n_state_rows") |>
       filter(n_state_rows > 1)
-    
-    transition_counts <- count_state_transitions(
-      retained_state_table
-    ) |>
-      group_by(origin, destination) |>
-      summarise(
-        true_counts = sum(true_counts),
-        .groups = "drop"
-      )
     
     state_names <- sort(unique(na.omit(state_table$state)))
     all_routes <- expand_grid(
